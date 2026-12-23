@@ -1,4 +1,4 @@
-import { $, api, confirmRemoval, enableCopyButtons, forgetCode, language, lookControls, number, rememberCode, showFormError, showQr, t } from './common.mjs';
+import { $, api, confirmRemoval, enableCopyButtons, fitDestination, forgetCode, language, lookControls, number, rememberCode, showError, showQr, shortAddress, t } from './common.mjs';
 import { drawQr, qrSvg } from './qr.mjs';
 
 // "#token" comes from an edit link, "#~slug" from the administration.
@@ -16,34 +16,40 @@ function showGone(message) {
   $('#gone-text').textContent = message;
 }
 
-const values = () => ({ target: $('#target').value.trim(), name: $('#name').value.trim(), ...look });
-const isChanged = () => Object.entries(values()).some(([name, value]) => value !== code[name]);
-function changed() {
-  $('#form .primary').disabled = !isChanged();
-  $('#form-status').textContent = '';
-}
 const draw = () => showQr($('#qr'), code.link, look);
+/** The button belongs to the destination alone. Name and appearance save themselves. */
+function destinationChanged() {
+  fitDestination();
+  $('#form .primary').hidden = $('#target').value.trim() === shortAddress(code.target);
+  $('#saved-note').textContent = '';
+}
 
 function show(result) {
   code = result;
-  Object.assign(look, { shape: code.shape, color: code.color });
-  $('#title').textContent = code.name || t('editTitle');
-  $('#target').value = code.target;
   $('#name').value = code.name;
   $('#code-link').value = code.link;
   $('#notice-hint').hidden = !code.notice;
-  $('#state').textContent = t(code.blocked ? 'blockedState' : code.paused ? 'pausedState' : 'activeState');
+  $('#state').textContent = code.blocked ? t('blockedState') : code.paused ? t('pausedState') : '';
   $('#pause').textContent = t(code.paused ? 'resume' : 'pause');
-  for (const id of ['scans', 'scans30', 'scans7']) $('#' + id).textContent = number(code[id]);
-  $('#last-scan').textContent = code.lastScan ? new Date(code.lastScan).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' }) : t('never');
-  lookControls($('#look'), look, () => { draw(); changed(); });
-  draw();
-  changed();
+  $('#scans').textContent = !code.lastScan ? t('never') : t('scanSummary', {
+    total: number(code.scans), month: number(code.scans30), last: new Date(code.lastScan).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' }),
+  });
   if (!own) rememberCode({ ...code, token: key });
+}
+function showDestination() {
+  $('#target').value = shortAddress(code.target);
+  destinationChanged();
 }
 
 async function update(body) {
-  show(await api('PATCH', '/api/code', { headers, body }));
+  showError(null);
+  try {
+    show(await api('PATCH', '/api/code', { headers, body }));
+    return true;
+  } catch (error) {
+    showError(error);
+    return false;
+  }
 }
 
 function download(blob, extension) {
@@ -60,30 +66,29 @@ $('#png').addEventListener('click', () => {
   canvas.toBlob((blob) => download(blob, 'png'), 'image/png');
 });
 
-$('#form').addEventListener('input', changed);
+$('#target').addEventListener('input', destinationChanged);
 $('#form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  showFormError(null);
-  $('#form .primary').disabled = true;
-  $('#form-status').textContent = t('saving');
-  try {
-    await update(values());
-    $('#form-status').textContent = t('saved');
-  } catch (error) {
-    changed();
-    showFormError(error);
-  }
+  $('#saved-note').textContent = t('saving');
+  const saved = await update({ target: $('#target').value });
+  if (saved) showDestination();
+  $('#saved-note').textContent = saved ? t('saved') : '';
 });
-$('#pause').addEventListener('click', async () => {
-  try { await update({ paused: !code.paused }); } catch (error) { showFormError(error); }
-});
+$('#name').addEventListener('change', () => update({ name: $('#name').value }));
+let lookTimer;
+function lookChanged() {
+  draw();
+  clearTimeout(lookTimer);
+  lookTimer = setTimeout(() => update({ ...look }), 400);
+}
+$('#pause').addEventListener('click', () => update({ paused: !code.paused }));
 $('#remove').addEventListener('click', async () => {
   if (!await confirmRemoval()) return;
   try {
     await api('DELETE', '/api/code', { headers });
     if (!own) forgetCode(key);
     showGone(t('removed'));
-  } catch (error) { showFormError(error); }
+  } catch (error) { showError(error); }
 });
 
 enableCopyButtons();
@@ -93,15 +98,19 @@ if (parameters.has('new')) {
   parameters.delete('new');
   history.replaceState(null, '', `${location.pathname}${parameters.size ? '?' + parameters : ''}${location.hash}`);
   $('#keep').hidden = false;
-  $('#edit-link-section').hidden = true;
+  $('#edit-link-row').hidden = true;
 }
 if (own) {
-  $('#edit-link-section').hidden = true;
+  $('#edit-link-row').hidden = true;
   headers['X-CSRF-Token'] = (await api('GET', '/api/session').catch(() => ({}))).csrf ?? '';
 }
 for (const input of document.querySelectorAll('.edit-link')) input.value = `${location.origin}/edit#${key}`;
 try {
   show(await api('GET', '/api/code', { headers }));
+  Object.assign(look, { shape: code.shape, color: code.color });
+  lookControls($('#look'), look, lookChanged);
+  draw();
+  showDestination();
   $('#loading').hidden = true;
   $('#editor').hidden = false;
 } catch (error) {

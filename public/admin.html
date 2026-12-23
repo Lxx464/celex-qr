@@ -1,26 +1,18 @@
-<form id="login" class="login" hidden>
-  <h1>{{adminTitle}}</h1>
-  <div class="field">
-    <label for="password">{{password}}</label>
-    <input id="password" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="login-error">
-    <p id="login-error" class="error" role="alert"></p>
-  </div>
+<form id="login" class="message" hidden>
+  <h1><label for="password">{{password}}</label></h1>
+  <input id="password" class="destination" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="login-error">
+  <p id="login-error" class="error" role="alert"></p>
   <button class="primary" type="submit">{{signIn}}</button>
 </form>
 <div id="dashboard" hidden>
-  <div class="page-heading split">
-    <div>
-      <h1>{{adminTitle}}</h1>
-      <p id="summary" class="muted"></p>
-    </div>
-    <div class="actions">
-      <a class="button primary" href="/">{{newCode}}</a>
-      <button type="button" id="logout">{{signOut}}</button>
-    </div>
+  <div class="admin-head">
+    <h1 id="summary"></h1>
+    <a class="button primary" href="/">{{create}}</a>
+    <button type="button" class="text" id="logout">{{signOut}}</button>
   </div>
   <form id="filters" class="filters">
-    <fieldset class="choices">
-      <legend class="visually-hidden">{{status}}</legend>
+    <fieldset class="tabs">
+      <legend class="visually-hidden">{{show}}</legend>
       <label><input type="radio" name="filter" value="all" checked><span>{{all}}</span></label>
       <label><input type="radio" name="filter" value="own"><span>{{own}}</span></label>
       <label><input type="radio" name="filter" value="reported"><span id="reported">{{reported}}</span></label>
@@ -29,23 +21,19 @@
     <input type="search" name="q" placeholder="{{search}}" aria-label="{{search}}" autocomplete="off">
   </form>
   <p id="error" class="error" role="alert"></p>
-  <ul id="codes" class="rows"></ul>
-  <section class="section">
+  <table>
+    <thead><tr><th>{{target}}</th><th class="number">{{scans}}</th><th class="number">{{reports}}</th><th><span class="visually-hidden">{{actions}}</span></th></tr></thead>
+    <tbody id="codes"></tbody>
+  </table>
+  <section class="hosts">
     <h2>{{hostsTitle}}</h2>
-    <p class="hint">{{hostsHint}}</p>
+    <p>{{hostsHint}}</p>
     <form id="host-form" class="copy-field" novalidate>
       <input name="host" aria-label="{{host}}" placeholder="example.com" autocomplete="off" required>
-      <button type="submit">{{blockHost}}</button>
+      <button type="submit">{{block}}</button>
     </form>
     <p id="host-error" class="error" role="alert"></p>
-    <ul id="hosts" class="rows"></ul>
+    <ul id="hosts"></ul>
   </section>
 </div>
-<dialog id="confirm" aria-labelledby="confirm-title">
-  <h2 id="confirm-title">{{removeTitle}}</h2>
-  <p>{{removeText}}</p>
-  <form method="dialog" class="actions">
-    <button value="cancel">{{cancel}}</button>
-    <button value="remove" class="danger">{{remove}}</button>
-  </form>
-</dialog>
+<!--confirm-->

@@ -1,9 +1,9 @@
-import { $, api, chosenLanguage, confirmRemoval, element, number, t } from './common.mjs';
+import { $, api, chosenLanguage, confirmRemoval, element, number, shortAddress, t } from './common.mjs';
 
 let headers = {};
 
 function actionButton(label, className, action) {
-  const button = element('button', { type: 'button', className, textContent: t(label) });
+  const button = element('button', { type: 'button', className: `text ${className}`, textContent: t(label) });
   button.addEventListener('click', async () => {
     button.disabled = true;
     try { await action(); } catch (error) { $('#error').textContent = error.message; }
@@ -12,36 +12,37 @@ function actionButton(label, className, action) {
   return button;
 }
 
+function numberCell(label, value, className = 'number') {
+  const cell = element('td', { className, textContent: number(value) });
+  cell.dataset.label = t(label);
+  return cell;
+}
+
 function codeRow(code) {
   const moderate = (action) => async () => {
     await api('POST', `/api/admin/code/${code.slug}`, { headers, body: { action } });
     await load();
   };
-  const facts = [code.slug, t('scanCount', { n: number(code.scans) })];
-  if (code.reports) facts.push(t('reportCount', { n: number(code.reports) }));
-  if (code.blocked) facts.push(t('blockedFilter'));
-  else if (code.paused) facts.push(t('pausedState').split('.')[0]);
-  const actions = element('div', { className: 'actions' });
-  if (code.own) actions.append(element('a', { className: 'button', href: `/edit${chosenLanguage}#~${code.slug}`, textContent: t('edit') }));
+  const actions = element('td', { className: 'row-actions' });
+  if (code.own) actions.append(element('a', { className: 'text', href: `/edit${chosenLanguage}#~${code.slug}`, textContent: t('edit') }));
   if (code.reports && !code.blocked) actions.append(actionButton('dismiss', '', moderate('dismiss')));
   if (!code.own || code.blocked) actions.append(actionButton(code.blocked ? 'unblock' : 'block', '', moderate(code.blocked ? 'unblock' : 'block')));
-  actions.append(actionButton('remove', 'danger', async () => { if (await confirmRemoval()) await moderate('delete')(); }));
-  return element('li', {}, element('div', { className: 'row-text' },
-    element('strong', { textContent: code.name || new URL(code.target).host }), element('span', { textContent: code.target }),
-    element('span', { className: code.reports ? 'facts reported' : 'facts', textContent: facts.join(' · ') })), actions);
+  actions.append(actionButton('removeShort', 'danger', async () => { if (await confirmRemoval()) await moderate('delete')(); }));
+  const about = [code.slug, code.name, code.blocked ? t('blockedFilter') : code.paused ? t('pausedShort') : ''].filter(Boolean).join(' · ');
+  return element('tr', {},
+    element('td', {}, element('strong', { textContent: shortAddress(code.target) }), element('span', { textContent: about })),
+    numberCell('scans', code.scans),
+    numberCell('reports', code.reports, code.reports ? 'number reported' : 'number'), actions);
 }
 
 async function load() {
-  const form = new FormData($('#filters'));
-  const result = await api('GET', '/api/admin/codes?' + new URLSearchParams(form));
+  const result = await api('GET', '/api/admin/codes?' + new URLSearchParams(new FormData($('#filters'))));
   $('#error').textContent = '';
-  $('#summary').textContent = `${t('countOf', { n: number(result.total), max: number(result.limit) })} · ${t(result.publicCreate ? 'publicOn' : 'publicOff')}`;
+  $('#summary').textContent = t(result.total === 1 ? 'countOne' : 'countOf', { n: number(result.total) });
   $('#reported').textContent = t('reported') + (result.reported ? ` (${number(result.reported)})` : '');
-  $('#codes').replaceChildren(...(result.codes.length ? result.codes.map(codeRow) : [element('li', { className: 'empty', textContent: t('noCodes') })]));
+  $('#codes').replaceChildren(...(result.codes.length ? result.codes.map(codeRow) : [element('tr', {}, element('td', { colSpan: 4, textContent: t('noCodes') }))]));
   const setHost = (host, blocked) => async () => { await api('POST', '/api/admin/hosts', { headers, body: { host, blocked } }); await load(); };
-  $('#hosts').replaceChildren(...(result.hosts.length
-    ? result.hosts.map((host) => element('li', {}, element('div', { className: 'row-text' }, element('strong', { textContent: host })), actionButton('unblock', '', setHost(host, false))))
-    : [element('li', { className: 'empty', textContent: t('noHosts') })]));
+  $('#hosts').replaceChildren(...result.hosts.map((host) => element('li', {}, element('strong', { textContent: host }), actionButton('unblock', '', setHost(host, false)))));
 }
 
 async function start() {

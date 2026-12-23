@@ -1,34 +1,19 @@
-<div class="page-heading">
-  <h1>{{studioTitle}}</h1>
-  <p class="muted">{{studioIntro}}</p>
-</div>
-<div class="workspace">
-  <form id="create" class="stack" novalidate>
-    <div class="field">
-      <label for="target">{{target}}</label>
-      <input id="target" name="target" type="url" inputmode="url" autocomplete="url" placeholder="example.com" maxlength="2048" required aria-describedby="target-hint target-error">
-      <p id="target-hint" class="hint">{{targetHint}}</p>
-      <p id="target-error" class="error" role="alert"></p>
-    </div>
-    <div class="field">
-      <label for="name">{{name}} <span class="optional">{{optional}}</span></label>
-      <input id="name" name="name" autocomplete="off" maxlength="80" aria-describedby="name-hint">
-      <p id="name-hint" class="hint">{{nameHint}}</p>
-    </div>
-    <div id="look"></div>
-    <div class="submit">
-      <button class="primary" type="submit">{{create}}</button>
-      <p id="form-error" class="error" role="alert"></p>
-      <p class="hint" id="public-hint" hidden>{{noticeHint}} {{unusedHint}}</p>
-    </div>
+<div class="stage">
+  <form id="create" class="statement" novalidate>
+    <h1><label for="target">{{leadsNew}}</label></h1>
+    <input id="target" class="destination" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="{{placeholder}}" maxlength="2048" required aria-describedby="error">
+    <p id="error" class="error" role="alert"></p>
+    <button class="primary" type="submit">{{create}}</button>
+    <p class="aside">{{promise}}</p>
+    <p class="aside" id="public-hint" hidden>{{noticeHint}} {{unusedHint}}</p>
   </form>
-  <aside class="preview">
+  <section class="print" aria-label="{{look}}">
     <div class="sheet" id="qr"></div>
-    <p class="hint"><strong>{{example}}</strong> {{exampleHint}}</p>
-  </aside>
+    <p class="caption">{{example}}</p>
+    <div id="look"></div>
+  </section>
 </div>
-<section id="saved" class="section" hidden>
+<section id="saved" class="saved" hidden>
   <h2>{{savedTitle}}</h2>
-  <p class="hint">{{savedHint}}</p>
-  <ul id="saved-list" class="rows"></ul>
+  <ul id="saved-list"></ul>
 </section>

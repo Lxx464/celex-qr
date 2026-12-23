@@ -194,18 +194,19 @@ for (const [route, file, label] of [['/imprint', 'imprint.html', 'imprint'], ['/
 }
 
 const layout = readFileSync(path.join(root, 'public/layout.html'), 'utf8');
-const templates = new Map(['studio', 'edit', 'admin'].map((name) => [name, readFileSync(path.join(root, `public/${name}.html`), 'utf8')]));
+const confirmDialog = readFileSync(path.join(root, 'public/confirm.html'), 'utf8');
+const templates = new Map(['studio', 'edit', 'admin'].map((name) => [name, readFileSync(path.join(root, `public/${name}.html`), 'utf8').replace('<!--confirm-->', confirmDialog)]));
 
 /** Fills {{key}} from the messages and keeps everything else as written. */
-function render(res, status, req, { content, title, script = '', values = {} }) {
+function render(res, status, req, { content, title, name = 'plain', script = '', values = {} }) {
   const url = new URL(req.url, ORIGIN);
   const lang = pickLanguage(url.searchParams.get('lang'), req.headers['accept-language']);
   const text = messages[lang];
   const fill = (html) => html.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key] ?? text[key] ?? '');
   const legal = [...legalPages].map(([route, page]) => `<a href="${route}?lang=${lang}" target="_blank" rel="noopener">${text[page.label]}</a>`).join('');
-  const link = (code, label) => `<a href="${escapeHtml(url.pathname)}?lang=${code}" hreflang="${code}" lang="${code}"${code === lang ? ' aria-current="true"' : ''}><span aria-hidden="true">${code.toUpperCase()}</span><span class="visually-hidden">${label}</span></a>`;
+  const link = (code, label) => `<a href="${escapeHtml(url.pathname)}?lang=${code}" hreflang="${code}" lang="${code}"${code === lang ? ' aria-current="true"' : ''}>${label}</a>`;
   const parts = {
-    lang, home: `/?lang=${lang}`, languageLabel: text.language, title: escapeHtml(text[title] ?? title),
+    lang, name, home: `/?lang=${lang}`, languageLabel: text.language, title: escapeHtml(text[title] ?? title),
     languages: link('de', 'Deutsch') + link('en', 'English'),
     script: script && `<script type="module" src="/static/${script}"></script>`,
     footer: legal && `<footer class="site-footer"><nav aria-label="${text.legal}">${legal}</nav></footer>`,
@@ -214,7 +215,7 @@ function render(res, status, req, { content, title, script = '', values = {} }) 
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Language': lang, Vary: 'Accept-Language' });
   res.end(layout.replace(/<!--(\w+)-->/g, (_, key) => parts[key]));
 }
-const page = (res, req, name, title) => render(res, 200, req, { content: templates.get(name), title, script: `${name}.js` });
+const page = (res, req, name, title) => render(res, 200, req, { content: templates.get(name), title, name, script: `${name}.js` });
 function messagePage(res, req, status, key) {
   render(res, status, req, { title: `${key}Title`, content: `<section class="message"><h1>{{${key}Title}}</h1><p>{{${key}Text}}</p></section>` });
 }
@@ -222,14 +223,13 @@ function messagePage(res, req, status, key) {
 function noticePage(res, req, code) {
   const url = new URL(code.target);
   render(res, 200, req, {
-    title: 'noticeTitle', script: 'notice.js',
+    title: 'leads', name: 'notice', script: 'notice.js',
     values: { host: escapeHtml(url.host), url: escapeHtml(code.target), slug: code.slug },
-    content: `<section class="message">
-      <h1>{{noticeTitle}}</h1>
-      <p class="destination"><strong>{{host}}</strong><span>{{url}}</span></p>
-      <a class="button primary" href="{{url}}" rel="noreferrer nofollow">{{noticeGo}}</a>
-      <p class="muted">{{noticeText}}</p>
-      <p class="report"><button type="button" class="quiet" id="report" data-slug="{{slug}}">{{report}}</button><span id="report-status" role="status"></span></p>
+    content: `<section class="statement">
+      <h1>{{leads}} <strong>{{host}}</strong></h1>
+      <a class="button" href="{{url}}" rel="noreferrer nofollow">{{noticeGo}}</a>
+      <p class="address">{{url}}</p>
+      <p>{{noticeText}} <button type="button" class="text" id="report" data-slug="{{slug}}">{{report}}</button> <span id="report-status" role="status"></span></p>
     </section>`,
   });
 }

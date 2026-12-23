@@ -50,7 +50,7 @@ test('codes made by visitors show the destination first', async () => {
   const { slug } = await create({ target: 'https://example.org/?q="><script>alert(1)</script>{{report}}' });
   const response = await call('GET', '/' + slug, { headers: { 'Accept-Language': 'de' } });
   assert.equal(response.status, 200);
-  assert.match(response.text, /Dieser QR-Code führt zu/);
+  assert.match(response.text, /Dieser Code führt zu/);
   assert.match(response.text, /<strong>example\.org<\/strong>/);
   assert.ok(!response.text.includes('<script>alert'));
   assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
@@ -188,7 +188,7 @@ test('pages, foreign hosts and optional legal pages', async () => {
   await server.restart();
   assert.match((await call('GET', '/imprint')).text, /Beispiel GmbH/);
   const page = await call('GET', '/?lang=en', { headers: { 'Accept-Language': 'de' } });
-  assert.match(page.text, /<html lang="en">[\s\S]*Create a QR code[\s\S]*href="\/imprint\?lang=en"/);
+  assert.match(page.text, /<html lang="en">[\s\S]*Your code leads to[\s\S]*href="\/imprint\?lang=en"/);
   assert.ok(!/\{\{|<!--/.test(page.text));
   assert.equal((await call('GET', '/static/../server.mjs')).status, 404);
   const status = await new Promise((resolve) => http.get(server.base + '/', { headers: { Host: 'evil.example' } }, (response) => { response.resume(); resolve(response.statusCode); }));

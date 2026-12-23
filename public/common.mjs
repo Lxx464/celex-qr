@@ -26,13 +26,21 @@ export async function api(method, path, { body, headers = {} } = {}) {
 }
 
 const targetErrors = ['errTarget', 'errScheme', 'errCredentials', 'errPrivate', 'errOwn', 'errBlockedHost'];
-/** Shows an error next to the field it belongs to. */
-export function showFormError(error) {
+/** Shows an error below the destination, or clears it with null. */
+export function showError(error) {
   const atTarget = targetErrors.includes(error?.key);
-  $('#target-error').textContent = atTarget ? error.message : '';
+  $('#error').textContent = error?.message ?? '';
   $('#target').setAttribute('aria-invalid', String(atTarget));
-  $('#form-error').textContent = error && !atTarget ? error.message : '';
   if (atTarget) $('#target').focus();
+}
+
+/** Shorter to read. The server adds https:// again. */
+export const shortAddress = (url) => url.replace(/^https:\/\//, '').replace(/^([^/]+)\/$/, '$1');
+
+/** Long addresses get smaller type so that more of them stays visible. */
+export function fitDestination() {
+  const { length } = $('#target').value;
+  $('#target').dataset.length = length > 44 ? 'long' : length > 22 ? 'medium' : 'short';
 }
 
 const COLORS = { black: '#101010', blue: '#1d4ed8', green: '#166534', red: '#b91c1c', violet: '#6d28d9' };
@@ -44,7 +52,7 @@ export function lookControls(container, look, onChange) {
     input.addEventListener('change', select);
     return element('label', {}, input, content);
   };
-  const shapes = element('fieldset', { className: 'choices' }, element('legend', { textContent: t('shape') }),
+  const shapes = element('fieldset', { className: 'shapes' }, element('legend', { className: 'visually-hidden', textContent: t('shape') }),
     ...SHAPES.map((shape) => choice('shape', shape, look.shape === shape, element('span', { textContent: t(shape) }), () => change({ shape }))));
 
   const error = element('p', { className: 'error' });
@@ -60,14 +68,21 @@ export function lookControls(container, look, onChange) {
     dot.style.setProperty('--swatch', color);
     return dot;
   };
-  const picker = element('input', { type: 'color', value: look.color, ariaLabel: t('ownColor'), title: t('ownColor') });
+  const picker = element('input', { type: 'color', value: look.color, ariaLabel: t('ownColor') });
+  const ownSwatch = element('span', { className: 'own', title: t('ownColor') });
+  const markOwn = (chosen) => {
+    ownSwatch.classList.toggle('chosen', chosen);
+    ownSwatch.style.setProperty('--swatch', chosen ? picker.value : '');
+  };
+  markOwn(!isPreset);
   picker.addEventListener('input', () => {
     for (const radio of container.querySelectorAll('[name=color]')) radio.checked = false;
+    markOwn(true);
     pick(picker.value);
   });
-  const colors = element('fieldset', { className: 'choices colors' }, element('legend', { textContent: t('color') }),
-    ...Object.entries(COLORS).map(([name, color]) => choice('color', color, look.color === color, swatch(color, t(name)), () => { picker.value = color; pick(color); })),
-    element('label', { className: isPreset ? 'custom' : 'custom chosen' }, picker, element('span', { textContent: t('ownColor') })));
+  const colors = element('fieldset', { className: 'colors' }, element('legend', { className: 'visually-hidden', textContent: t('color') }),
+    ...Object.entries(COLORS).map(([name, color]) => choice('color', color, look.color === color, swatch(color, t(name)), () => { picker.value = color; markOwn(false); pick(color); })),
+    element('label', {}, picker, ownSwatch));
   container.replaceChildren(shapes, colors, error);
 }
 
