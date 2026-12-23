@@ -30,7 +30,7 @@ function show(result) {
   $('#notice-hint').hidden = !code.notice;
   $('#state').textContent = code.blocked ? t('blockedState') : code.paused ? t('pausedState') : '';
   $('#pause').textContent = t(code.paused ? 'resume' : 'pause');
-  $('#scans').textContent = !code.lastScan ? t('never') : t('scanSummary', {
+  $('#scans').textContent = !code.lastScan ? t('never') : t(code.scans === 1 ? 'scanOnce' : 'scanSummary', {
     total: number(code.scans), month: number(code.scans30), last: new Date(code.lastScan).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' }),
   });
   if (!own) rememberCode({ ...code, token: key });

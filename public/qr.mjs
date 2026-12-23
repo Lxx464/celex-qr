@@ -69,12 +69,15 @@ export function qrPath(text, shape) {
   const count = code.getModuleCount();
   const size = count + 2 * QUIET_ZONE;
   const inFinder = (col, row) => (col < FINDER || col >= count - FINDER) && (row < FINDER || row >= count - FINDER) && !(col >= count - FINDER && row >= count - FINDER);
-  const dark = (finder) => (x, y) => {
+  // The small square at the lower right that scanners use to straighten the picture (absent in the smallest codes).
+  const inAlignment = (col, row) => count > 21 && Math.abs(col - (count - 7)) <= 2 && Math.abs(row - (count - 7)) <= 2;
+  const isMark = (col, row) => inFinder(col, row) || (shape === 'dots' && inAlignment(col, row));
+  const dark = (mark) => (x, y) => {
     const col = x - QUIET_ZONE;
     const row = y - QUIET_ZONE;
-    return col >= 0 && row >= 0 && col < count && row < count && inFinder(col, row) === finder && code.isDark(row, col);
+    return col >= 0 && row >= 0 && col < count && row < count && isMark(col, row) === mark && code.isDark(row, col);
   };
-  // The three corner marks stay square in every shape: some scanners miss rounded ones.
+  // Marks stay square: some scanners miss rounded corner marks and dotted alignment marks.
   let path = outlines(size, dark(true), 0);
   const isDark = dark(false);
   if (shape !== 'dots') return { size, path: path + outlines(size, isDark, shape === 'round' ? 0.5 : 0) };
