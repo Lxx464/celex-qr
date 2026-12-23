@@ -69,7 +69,7 @@ input:checked + .cx-tab { color: var(--cx-text); border-color: var(--cx-focus); 
 .rows a:hover strong { text-decoration: underline; }
 .rows a span { margin-left: 8px; color: var(--cx-muted); }
 .with-copy { display: flex; align-items: center; gap: 12px; }
-.with-copy input { width: 280px; max-width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: right; text-overflow: ellipsis; font: 400 12px/1.5 var(--cx-mono); font-stretch: 87.5%; height: var(--cx-hit); }
+.with-copy input { width: 320px; max-width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: right; text-overflow: ellipsis; font: 400 12px/1.5 var(--cx-mono); font-stretch: 87.5%; height: var(--cx-hit); }
 
 /* Someone has scanned a code: one glance, one decision. */
 .notice .cx-stack, .message { max-width: 760px; justify-items: start; gap: 24px; }
