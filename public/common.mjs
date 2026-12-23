@@ -37,12 +37,6 @@ export function showError(error) {
 /** Shorter to read. The server adds https:// again. */
 export const shortAddress = (url) => url.replace(/^https:\/\//, '').replace(/^([^/]+)\/$/, '$1');
 
-/** Long addresses get smaller type so that more of them stays visible. */
-export function fitDestination() {
-  const { length } = $('#target').value;
-  $('#target').dataset.length = length > 44 ? 'long' : length > 22 ? 'medium' : 'short';
-}
-
 const COLORS = { black: '#101010', blue: '#1d4ed8', green: '#166534', red: '#b91c1c', violet: '#6d28d9' };
 /** Shape and color controls. Calls `onChange` whenever a scannable choice was made. */
 export function lookControls(container, look, onChange) {
@@ -52,10 +46,11 @@ export function lookControls(container, look, onChange) {
     input.addEventListener('change', select);
     return element('label', {}, input, content);
   };
-  const shapes = element('fieldset', { className: 'shapes' }, element('legend', { className: 'visually-hidden', textContent: t('shape') }),
-    ...SHAPES.map((shape) => choice('shape', shape, look.shape === shape, element('span', { textContent: t(shape) }), () => change({ shape }))));
+  const shapes = element('fieldset', { className: 'shapes cx-tabs' }, element('legend', { className: 'visually-hidden', textContent: t('shape') }),
+    ...SHAPES.map((shape) => choice('shape', shape, look.shape === shape, element('span', { className: 'cx-tab', textContent: t(shape) }), () => change({ shape }))));
 
-  const error = element('p', { className: 'error' });
+  const error = element('p');
+  error.dataset.status = 'error';
   error.setAttribute('role', 'alert');
   const isPreset = Object.values(COLORS).includes(look.color);
   const pick = (color) => {

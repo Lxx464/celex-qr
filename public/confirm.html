@@ -1,8 +1,10 @@
-<dialog id="confirm" aria-labelledby="confirm-title">
-  <h2 id="confirm-title">{{removeTitle}}</h2>
-  <p>{{removeText}}</p>
-  <form method="dialog">
-    <button value="remove" class="danger">{{remove}}</button>
-    <button value="cancel" autofocus>{{cancel}}</button>
+<dialog id="confirm" class="cx-dialog cx-panel" aria-labelledby="confirm-title">
+  <form method="dialog" class="cx-stack">
+    <h2 id="confirm-title">{{removeTitle}}</h2>
+    <p class="cx-muted">{{removeText}}</p>
+    <div class="cx-actions">
+      <button class="cx-btn" value="cancel" autofocus>{{cancel}}</button>
+      <button class="cx-btn" data-kind="danger" value="remove">{{remove}}</button>
+    </div>
   </form>
 </dialog>

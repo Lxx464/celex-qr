@@ -1,20 +1,18 @@
-import { $, api, chosenLanguage, element, fitDestination, forgetCode, lookControls, rememberCode, savedCodes, showError, showQr, shortAddress, t } from './common.mjs';
+import { $, api, chosenLanguage, element, forgetCode, lookControls, rememberCode, savedCodes, showError, showQr, shortAddress, t } from './common.mjs';
 
 const look = { shape: 'square', color: '#101010' };
 const draw = () => showQr($('#qr'), location.origin, look);
 lookControls($('#look'), look, draw);
 draw();
-fitDestination();
-$('#target').addEventListener('input', fitDestination);
 
 function listSaved() {
   const codes = savedCodes();
   $('#saved').hidden = !codes.length;
   $('#saved-list').replaceChildren(...codes.map(({ token, name, target }) => {
     const address = shortAddress(target);
-    const forget = element('button', { type: 'button', className: 'text', textContent: t('forget') });
+    const forget = element('button', { type: 'button', className: 'cx-btn', textContent: t('forget') });
     forget.addEventListener('click', () => { forgetCode(token); listSaved(); });
-    return element('li', {},
+    return element('li', { className: 'cx-row' },
       element('a', { href: `/edit${chosenLanguage}#${token}` }, element('strong', { textContent: name || address }), ...(name ? [' ', element('span', { textContent: address })] : [])), forget);
   }));
 }
@@ -28,7 +26,7 @@ const ready = api('GET', '/api/session').then((result) => {
 
 $('#create').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const button = $('#create .primary');
+  const button = $('#create [data-kind=primary]');
   showError(null);
   button.disabled = true;
   button.textContent = t('creating');

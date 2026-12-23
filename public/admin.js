@@ -2,8 +2,9 @@ import { $, api, chosenLanguage, confirmRemoval, element, number, shortAddress, 
 
 let headers = {};
 
-function actionButton(label, className, action) {
-  const button = element('button', { type: 'button', className: `text ${className}`, textContent: t(label) });
+function actionButton(label, action, kind = '') {
+  const button = element('button', { type: 'button', className: 'cx-btn', textContent: t(label) });
+  button.dataset.kind = kind;
   button.addEventListener('click', async () => {
     button.disabled = true;
     try { await action(); } catch (error) { $('#error').textContent = error.message; }
@@ -12,8 +13,9 @@ function actionButton(label, className, action) {
   return button;
 }
 
-function numberCell(label, value, className = 'number') {
-  const cell = element('td', { className, textContent: number(value) });
+function numberCell(label, value, status = '') {
+  const cell = element('td', { className: 'number cx-value', textContent: number(value) });
+  cell.dataset.status = status;
   cell.dataset.label = t(label);
   return cell;
 }
@@ -23,16 +25,16 @@ function codeRow(code) {
     await api('POST', `/api/admin/code/${code.slug}`, { headers, body: { action } });
     await load();
   };
-  const actions = element('td', { className: 'row-actions' });
-  if (code.own) actions.append(element('a', { className: 'text', href: `/edit${chosenLanguage}#~${code.slug}`, textContent: t('edit') }));
-  if (code.reports && !code.blocked) actions.append(actionButton('dismiss', '', moderate('dismiss')));
-  if (!code.own || code.blocked) actions.append(actionButton(code.blocked ? 'unblock' : 'block', '', moderate(code.blocked ? 'unblock' : 'block')));
-  actions.append(actionButton('removeShort', 'danger', async () => { if (await confirmRemoval()) await moderate('delete')(); }));
+  const actions = element('div');
+  if (code.own) actions.append(element('a', { className: 'cx-btn', href: `/edit${chosenLanguage}#~${code.slug}`, textContent: t('edit') }));
+  if (code.reports && !code.blocked) actions.append(actionButton('dismiss', moderate('dismiss')));
+  if (!code.own || code.blocked) actions.append(actionButton(code.blocked ? 'unblock' : 'block', moderate(code.blocked ? 'unblock' : 'block')));
+  actions.append(actionButton('removeShort', async () => { if (await confirmRemoval()) await moderate('delete')(); }, 'danger'));
   const about = [code.slug, code.name, code.blocked ? t('blockedFilter') : code.paused ? t('pausedShort') : ''].filter(Boolean).join(' · ');
   return element('tr', {},
-    element('td', {}, element('strong', { textContent: shortAddress(code.target) }), element('span', { textContent: about })),
+    element('td', {}, element('strong', { textContent: shortAddress(code.target) }), element('span', { className: 'cx-muted', textContent: about })),
     numberCell('scans', code.scans),
-    numberCell('reports', code.reports, code.reports ? 'number reported' : 'number'), actions);
+    numberCell('reports', code.reports, code.reports ? 'error' : ''), element('td', { className: 'row-actions' }, actions));
 }
 
 async function load() {
@@ -40,9 +42,9 @@ async function load() {
   $('#error').textContent = '';
   $('#summary').textContent = t(result.total === 1 ? 'countOne' : 'countOf', { n: number(result.total) });
   $('#reported').textContent = t('reported') + (result.reported ? ` (${number(result.reported)})` : '');
-  $('#codes').replaceChildren(...(result.codes.length ? result.codes.map(codeRow) : [element('tr', {}, element('td', { colSpan: 4, textContent: t('noCodes') }))]));
+  $('#codes').replaceChildren(...(result.codes.length ? result.codes.map(codeRow) : [element('tr', {}, element('td', { colSpan: 4 }, element('div', { className: 'cx-empty', textContent: t('noCodes') })))]));
   const setHost = (host, blocked) => async () => { await api('POST', '/api/admin/hosts', { headers, body: { host, blocked } }); await load(); };
-  $('#hosts').replaceChildren(...result.hosts.map((host) => element('li', {}, element('strong', { textContent: host }), actionButton('unblock', '', setHost(host, false)))));
+  $('#hosts').replaceChildren(...result.hosts.map((host) => element('li', { className: 'cx-row' }, element('strong', { textContent: host }), actionButton('unblock', setHost(host, false)))));
 }
 
 async function start() {

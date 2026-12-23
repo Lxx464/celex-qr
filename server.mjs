@@ -209,7 +209,7 @@ function render(res, status, req, { content, title, name = 'plain', script = '',
     lang, name, home: `/?lang=${lang}`, languageLabel: text.language, title: escapeHtml(text[title] ?? title),
     languages: link('de', 'Deutsch') + link('en', 'English'),
     script: script && `<script type="module" src="/static/${script}"></script>`,
-    footer: legal && `<footer class="site-footer"><nav aria-label="${text.legal}">${legal}</nav></footer>`,
+    footer: legal && `<footer class="site-footer cx-shell"><nav aria-label="${text.legal}">${legal}</nav></footer>`,
     content: fill(content),
   };
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Language': lang, Vary: 'Accept-Language' });
@@ -217,7 +217,7 @@ function render(res, status, req, { content, title, name = 'plain', script = '',
 }
 const page = (res, req, name, title) => render(res, 200, req, { content: templates.get(name), title, name, script: `${name}.js` });
 function messagePage(res, req, status, key) {
-  render(res, status, req, { title: `${key}Title`, content: `<section class="message"><h1>{{${key}Title}}</h1><p>{{${key}Text}}</p></section>` });
+  render(res, status, req, { title: `${key}Title`, content: `<section class="message cx-stack"><h1 class="cx-title">{{${key}Title}}</h1><p class="cx-muted">{{${key}Text}}</p></section>` });
 }
 
 function noticePage(res, req, code) {
@@ -225,11 +225,11 @@ function noticePage(res, req, code) {
   render(res, 200, req, {
     title: 'leads', name: 'notice', script: 'notice.js',
     values: { host: escapeHtml(url.host), url: escapeHtml(code.target), slug: code.slug },
-    content: `<section class="statement">
-      <h1>{{leads}} <strong>{{host}}</strong></h1>
-      <a class="button" href="{{url}}" rel="noreferrer nofollow">{{noticeGo}}</a>
-      <p class="address">{{url}}</p>
-      <p>{{noticeText}} <button type="button" class="text" id="report" data-slug="{{slug}}">{{report}}</button> <span id="report-status" role="status"></span></p>
+    content: `<section class="cx-stack">
+      <h1 class="cx-title">{{leads}} <strong>{{host}}</strong></h1>
+      <a class="cx-btn" data-kind="primary" href="{{url}}" rel="noreferrer nofollow">{{noticeGo}}</a>
+      <p class="cx-value">{{url}}</p>
+      <div class="report"><p class="cx-muted">{{noticeText}}</p><button type="button" class="cx-btn" id="report" data-slug="{{slug}}">{{report}}</button><span id="report-status" role="status"></span></div>
     </section>`,
   });
 }
@@ -248,9 +248,9 @@ async function follow(req, res, code) {
 }
 
 const staticFiles = new Map([
-  ...['studio.js', 'edit.js', 'admin.js', 'notice.js', 'common.mjs', 'i18n.mjs', 'qr.mjs', 'vendor/qrcode.mjs'].map((name) => [name, 'text/javascript; charset=utf-8']),
-  ['style.css', 'text/css; charset=utf-8'], ['icon.svg', 'image/svg+xml'],
-  ...['inter-brand-regular', 'inter-brand-bold', 'martian-mono-875'].map((name) => [`fonts/${name}.woff2`, 'font/woff2']),
+  ...['theme.js', 'studio.js', 'edit.js', 'admin.js', 'notice.js', 'common.mjs', 'i18n.mjs', 'qr.mjs', 'vendor/qrcode.mjs'].map((name) => [name, 'text/javascript; charset=utf-8']),
+  ['celex.css', 'text/css; charset=utf-8'], ['style.css', 'text/css; charset=utf-8'], ['celex-mark.svg', 'image/svg+xml'],
+  ...['inter-brand-regular', 'inter-brand-bold', 'martian-mono-875', 'martian-mono-875-ext'].map((name) => [`fonts/${name}.woff2`, 'font/woff2']),
   ...['fonts/OFL-inter.txt', 'fonts/OFL-martian-mono.txt', 'vendor/qrcode-LICENSE.txt'].map((name) => [name, 'text/plain; charset=utf-8']),
 ].map(([name, type]) => [`/static/${name}`, { name, type }]));
 

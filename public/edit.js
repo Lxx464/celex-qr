@@ -1,4 +1,4 @@
-import { $, api, confirmRemoval, enableCopyButtons, fitDestination, forgetCode, language, lookControls, number, rememberCode, showError, showQr, shortAddress, t } from './common.mjs';
+import { $, api, confirmRemoval, enableCopyButtons, forgetCode, language, lookControls, number, rememberCode, showError, showQr, shortAddress, t } from './common.mjs';
 import { drawQr, qrSvg } from './qr.mjs';
 
 // "#token" comes from an edit link, "#~slug" from the administration.
@@ -19,8 +19,7 @@ function showGone(message) {
 const draw = () => showQr($('#qr'), code.link, look);
 /** The button belongs to the destination alone. Name and appearance save themselves. */
 function destinationChanged() {
-  fitDestination();
-  $('#form .primary').hidden = $('#target').value.trim() === shortAddress(code.target);
+  $('#form [data-kind=primary]').hidden = $('#target').value.trim() === shortAddress(code.target);
   $('#saved-note').textContent = '';
 }
 
@@ -69,9 +68,11 @@ $('#png').addEventListener('click', () => {
 $('#target').addEventListener('input', destinationChanged);
 $('#form').addEventListener('submit', async (event) => {
   event.preventDefault();
+  $('#saved-note').dataset.status = '';
   $('#saved-note').textContent = t('saving');
   const saved = await update({ target: $('#target').value });
   if (saved) showDestination();
+  $('#saved-note').dataset.status = 'success';
   $('#saved-note').textContent = saved ? t('saved') : '';
 });
 $('#name').addEventListener('change', () => update({ name: $('#name').value }));

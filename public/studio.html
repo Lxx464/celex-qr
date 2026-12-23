@@ -1,19 +1,25 @@
 <div class="stage">
-  <form id="create" class="statement" novalidate>
-    <h1><label for="target">{{leadsNew}}</label></h1>
-    <input id="target" class="destination" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="{{placeholder}}" maxlength="2048" required aria-describedby="error">
-    <p id="error" class="error" role="alert"></p>
-    <button class="primary" type="submit">{{create}}</button>
-    <p class="aside">{{promise}}</p>
-    <p class="aside" id="public-hint" hidden>{{noticeHint}} {{unusedHint}}</p>
-  </form>
-  <section class="print" aria-label="{{look}}">
+  <div class="lead">
+    <form id="create" class="cx-stack" novalidate>
+      <h1 class="cx-title"><label for="target">{{leadsNew}}</label></h1>
+      <div class="input-row">
+        <input id="target" class="cx-field" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="{{placeholder}}" maxlength="2048" required aria-describedby="error">
+        <button class="cx-btn" data-kind="primary" type="submit">{{create}}</button>
+      </div>
+      <p id="error" data-status="error" role="alert"></p>
+      <p class="hint">{{promise}}</p>
+      <p class="hint" id="public-hint" hidden>{{noticeHint}} {{unusedHint}}</p>
+    </form>
+    <section id="saved" class="cx-stack" hidden>
+      <h2>{{savedTitle}}</h2>
+      <ul id="saved-list" class="rows"></ul>
+    </section>
+  </div>
+  <section class="print cx-panel" aria-label="{{look}}">
     <div class="sheet" id="qr"></div>
-    <p class="caption">{{example}}</p>
-    <div id="look"></div>
+    <div class="controls">
+      <div id="look"></div>
+      <p class="cx-muted">{{example}}</p>
+    </div>
   </section>
 </div>
-<section id="saved" class="saved" hidden>
-  <h2>{{savedTitle}}</h2>
-  <ul id="saved-list"></ul>
-</section>

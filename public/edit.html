@@ -1,46 +1,48 @@
-<p id="loading" role="status">{{loading}}</p>
-<section id="gone" class="message" hidden>
-  <h1 id="gone-text"></h1>
-  <a class="button primary" href="/">{{create}}</a>
+<div id="loading"><p role="status">{{loading}}</p><div class="cx-skeleton" aria-hidden="true"><span></span><span></span><span></span></div></div>
+<section id="gone" class="message cx-stack" hidden>
+  <h1 class="cx-title" id="gone-text"></h1>
+  <a class="cx-btn" data-kind="primary" href="/">{{create}}</a>
 </section>
-<div id="editor" hidden>
-  <div class="stage">
-    <div class="lead">
-      <form id="form" class="statement" novalidate>
-        <p id="state" class="state"></p>
-        <h1><label for="target">{{leads}}</label></h1>
-        <input id="target" class="destination" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="2048" required aria-describedby="error">
-        <p id="error" class="error" role="alert"></p>
-        <button class="primary" type="submit" hidden>{{save}}</button>
-        <p id="saved-note" class="aside" role="status"></p>
-      </form>
-      <section id="keep" class="keep" hidden>
-        <h2>{{keepTitle}}</h2>
-        <p>{{keepText}}</p>
-        <div class="copy-field"><input readonly aria-label="{{editLink}}" class="edit-link"><button type="button" class="copy">{{copy}}</button></div>
-      </section>
-    </div>
-    <section class="print" aria-label="{{look}}">
-      <div class="sheet" id="qr"></div>
-      <div id="look"></div>
-      <div class="downloads">
-        <button type="button" id="svg">{{downloadSvg}}</button>
-        <button type="button" id="png">{{downloadPng}}</button>
+<div id="editor" class="stage" hidden>
+  <div class="lead">
+    <form id="form" class="cx-stack" novalidate>
+      <p id="state" class="cx-notice" data-status="warning"></p>
+      <h1 class="cx-title"><label for="target">{{leads}}</label></h1>
+      <div class="input-row">
+        <input id="target" class="cx-field" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="2048" required aria-describedby="error">
+        <button class="cx-btn" data-kind="primary" type="submit" hidden>{{save}}</button>
       </div>
+      <p id="error" data-status="error" role="alert"></p>
+      <p id="saved-note" role="status"></p>
+    </form>
+    <section id="keep" class="cx-panel cx-stack" hidden>
+      <h2>{{keepTitle}}</h2>
+      <p class="cx-muted">{{keepText}}</p>
+      <div class="input-row"><input readonly aria-label="{{editLink}}" class="cx-field edit-link"><button type="button" class="cx-btn copy" data-kind="primary">{{copy}}</button></div>
     </section>
-    <div class="details">
-      <dl class="facts">
-        <div><dt><label for="name">{{name}}</label></dt><dd><input id="name" autocomplete="off" maxlength="80" placeholder="{{namePlaceholder}}"></dd></div>
-        <div><dt>{{scans}}</dt><dd id="scans"></dd></div>
-        <div><dt id="code-link-label">{{codeLink}}</dt><dd class="copy-field"><input readonly id="code-link" aria-labelledby="code-link-label"><button type="button" class="copy">{{copy}}</button></dd></div>
-        <div id="edit-link-row"><dt>{{editLink}}</dt><dd class="copy-field"><input readonly aria-label="{{editLink}}" class="edit-link"><button type="button" class="copy">{{copy}}</button></dd></div>
+    <label>{{name}}<input id="name" class="cx-field" autocomplete="off" maxlength="80" placeholder="{{namePlaceholder}}"></label>
+    <div>
+      <dl class="rows">
+        <div class="cx-row stacked"><dt>{{scans}}</dt><dd id="scans" class="cx-value"></dd></div>
+        <div class="cx-row stacked"><dt id="code-link-label">{{codeLink}}</dt><dd class="with-copy"><input readonly id="code-link" aria-labelledby="code-link-label"><button type="button" class="cx-btn copy">{{copy}}</button></dd></div>
+        <div class="cx-row stacked" id="edit-link-row"><dt>{{editLink}}</dt><dd class="with-copy"><input readonly aria-label="{{editLink}}" class="edit-link"><button type="button" class="cx-btn copy">{{copy}}</button></dd></div>
       </dl>
-      <p class="aside" id="notice-hint" hidden>{{noticeHint}}</p>
-      <div class="switches">
-        <button type="button" class="text" id="pause"></button>
-        <button type="button" class="text danger" id="remove">{{remove}}</button>
-      </div>
+    </div>
+    <p class="hint" id="notice-hint" hidden>{{noticeHint}}</p>
+    <div class="cx-actions">
+      <button type="button" class="cx-btn" id="pause"></button>
+      <button type="button" class="cx-btn" data-kind="danger" id="remove">{{remove}}</button>
     </div>
   </div>
+  <section class="print cx-panel" aria-label="{{look}}">
+    <div class="sheet" id="qr"></div>
+    <div class="controls">
+      <div id="look"></div>
+      <div class="downloads">
+        <button type="button" class="cx-btn" data-kind="primary" id="svg">{{downloadSvg}}</button>
+        <button type="button" class="cx-btn" id="png">{{downloadPng}}</button>
+      </div>
+    </div>
+  </section>
 </div>
 <!--confirm-->
