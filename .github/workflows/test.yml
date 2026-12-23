@@ -1,0 +1,51 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2 jsqr@1.4.0 pngjs@7.0.0
+      - run: npx playwright install --with-deps chromium
+      - run: mkdir -p screenshots && SCREENSHOT_DIR=screenshots node test/browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-screenshots
+          path: screenshots/
+          if-no-files-found: ignore
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the image and wait until it is healthy
+        run: |
+          mkdir -p data
+          sed 's/^ADMIN_PASSWORD=$/ADMIN_PASSWORD=ci-password-only-for-tests/' .env.example > .env
+          printf 'PUID=%s\nPGID=%s\n' "$(id -u)" "$(id -g)" >> .env
+          docker compose up -d --build --wait --wait-timeout 90
+          curl -fsS http://127.0.0.1:8788/health

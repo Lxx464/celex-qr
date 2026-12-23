@@ -1,0 +1,78 @@
+<p id="loading" class="muted" role="status">{{loading}}</p>
+<section id="gone" class="message" hidden>
+  <h1 id="gone-text"></h1>
+  <a class="button primary" href="/">{{newCode}}</a>
+</section>
+<div id="editor" hidden>
+  <section id="keep" class="keep" hidden>
+    <h2>{{keepTitle}}</h2>
+    <p>{{keepText}}</p>
+    <div class="copy-field"><input readonly aria-label="{{editLink}}" class="edit-link"><button type="button" class="copy">{{copy}}</button></div>
+  </section>
+  <div class="page-heading">
+    <h1 id="title">{{editTitle}}</h1>
+    <p id="state" class="muted"></p>
+  </div>
+  <div class="workspace">
+    <form id="form" class="stack" novalidate>
+      <div class="field">
+        <label for="target">{{target}}</label>
+        <input id="target" name="target" type="url" inputmode="url" autocomplete="url" maxlength="2048" required aria-describedby="target-error">
+        <p id="target-error" class="error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="name">{{name}} <span class="optional">{{optional}}</span></label>
+        <input id="name" name="name" autocomplete="off" maxlength="80">
+      </div>
+      <div id="look"></div>
+      <p class="hint">{{lookHint}}</p>
+      <div class="submit">
+        <button class="primary" type="submit" disabled>{{save}}</button>
+        <p id="form-error" class="error" role="alert"></p>
+        <p id="form-status" class="hint" role="status"></p>
+      </div>
+    </form>
+    <aside class="preview">
+      <div class="sheet" id="qr"></div>
+      <div class="downloads">
+        <button type="button" id="svg">{{downloadSvg}}</button>
+        <button type="button" id="png">{{downloadPng}}</button>
+      </div>
+      <div class="field">
+        <span class="label" id="code-link-label">{{codeLink}}</span>
+        <div class="copy-field"><input readonly id="code-link" aria-labelledby="code-link-label"><button type="button" class="copy">{{copy}}</button></div>
+        <p class="hint" id="notice-hint" hidden>{{noticeHint}}</p>
+      </div>
+    </aside>
+  </div>
+  <section class="section">
+    <h2>{{scans}}</h2>
+    <dl class="figures">
+      <div><dt>{{scansTotal}}</dt><dd id="scans"></dd></div>
+      <div><dt>{{scans30}}</dt><dd id="scans30"></dd></div>
+      <div><dt>{{scans7}}</dt><dd id="scans7"></dd></div>
+      <div><dt>{{lastScan}}</dt><dd id="last-scan"></dd></div>
+    </dl>
+    <p class="hint">{{scansHint}}</p>
+  </section>
+  <section class="section" id="edit-link-section">
+    <h2>{{editLink}}</h2>
+    <p class="hint">{{editLinkHint}}</p>
+    <div class="copy-field"><input readonly aria-label="{{editLink}}" class="edit-link"><button type="button" class="copy">{{copy}}</button></div>
+  </section>
+  <section class="section">
+    <h2>{{status}}</h2>
+    <div class="actions">
+      <button type="button" id="pause"></button>
+      <button type="button" id="remove" class="danger">{{remove}}</button>
+    </div>
+  </section>
+</div>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">{{removeTitle}}</h2>
+  <p>{{removeText}}</p>
+  <form method="dialog" class="actions">
+    <button value="cancel">{{cancel}}</button>
+    <button value="remove" class="danger">{{remove}}</button>
+  </form>
+</dialog>

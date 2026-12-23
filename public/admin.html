@@ -1,0 +1,51 @@
+<form id="login" class="login" hidden>
+  <h1>{{adminTitle}}</h1>
+  <div class="field">
+    <label for="password">{{password}}</label>
+    <input id="password" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="login-error">
+    <p id="login-error" class="error" role="alert"></p>
+  </div>
+  <button class="primary" type="submit">{{signIn}}</button>
+</form>
+<div id="dashboard" hidden>
+  <div class="page-heading split">
+    <div>
+      <h1>{{adminTitle}}</h1>
+      <p id="summary" class="muted"></p>
+    </div>
+    <div class="actions">
+      <a class="button primary" href="/">{{newCode}}</a>
+      <button type="button" id="logout">{{signOut}}</button>
+    </div>
+  </div>
+  <form id="filters" class="filters">
+    <fieldset class="choices">
+      <legend class="visually-hidden">{{status}}</legend>
+      <label><input type="radio" name="filter" value="all" checked><span>{{all}}</span></label>
+      <label><input type="radio" name="filter" value="own"><span>{{own}}</span></label>
+      <label><input type="radio" name="filter" value="reported"><span id="reported">{{reported}}</span></label>
+      <label><input type="radio" name="filter" value="blocked"><span>{{blockedFilter}}</span></label>
+    </fieldset>
+    <input type="search" name="q" placeholder="{{search}}" aria-label="{{search}}" autocomplete="off">
+  </form>
+  <p id="error" class="error" role="alert"></p>
+  <ul id="codes" class="rows"></ul>
+  <section class="section">
+    <h2>{{hostsTitle}}</h2>
+    <p class="hint">{{hostsHint}}</p>
+    <form id="host-form" class="copy-field" novalidate>
+      <input name="host" aria-label="{{host}}" placeholder="example.com" autocomplete="off" required>
+      <button type="submit">{{blockHost}}</button>
+    </form>
+    <p id="host-error" class="error" role="alert"></p>
+    <ul id="hosts" class="rows"></ul>
+  </section>
+</div>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">{{removeTitle}}</h2>
+  <p>{{removeText}}</p>
+  <form method="dialog" class="actions">
+    <button value="cancel">{{cancel}}</button>
+    <button value="remove" class="danger">{{remove}}</button>
+  </form>
+</dialog>

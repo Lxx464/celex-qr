@@ -1,0 +1,10 @@
+{
+  "version": "1.2.0",
+  "action": {
+    "dark": "#e1ff24",
+    "light": "#e1ff24"
+  },
+  "sans": "Inter",
+  "mono": "Martian Mono",
+  "display": "Inter"
+}
