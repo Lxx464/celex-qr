@@ -1,45 +1,74 @@
 # Celex QR Studio
 
-QR codes whose destination can be changed after printing. The code contains a short address of this service, and the service forwards to the current destination.
+[![Tests](https://github.com/Lxx464/celex-qr/actions/workflows/test.yml/badge.svg)](https://github.com/Lxx464/celex-qr/actions/workflows/test.yml)
 
-- **Create:** enter a web address, choose shape and color, download as SVG or PNG. No account needed.
-- **Change:** a private edit link changes the destination, pauses or deletes the code. The printed code stays the same.
-- **Count:** total scans, last 30 and last 7 days. No IP addresses, cookies or device data are stored.
-- **German and English**, chosen from the browser setting.
+![Three steps: create a code for the summer menu, print it once on a table card, later change it to the winter menu](docs/images/hero.png)
 
-It runs as a single Docker container with Node.js and SQLite, without npm runtime dependencies.
+A normal QR code is fixed once it is printed. With Celex QR Studio, the code contains a short address of your own service, and that service forwards to a destination you can change at any time. The printed code stays the same.
 
-## Run it
+**[Open Celex QR Studio](https://qr.celexstrategy.com)** and create a code without an account, or [host it yourself](#host-it-yourself).
+
+On your own server or NAS it runs as a single Docker container with Node.js and SQLite. There are no npm runtime dependencies and no external database.
+
+> [!NOTE]
+> Early release. The code has not been independently security-audited. See the [changelog](CHANGELOG.md) for the current version.
+
+## What it does
+
+<table>
+<tr>
+<th width="33%">Change it later</th>
+<th width="33%">Choose a look</th>
+<th width="33%">See where it leads</th>
+</tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/edit-dark.png"><img alt="Edit page with the destination, a name, the number of scans and the private edit link" src="docs/images/edit-light.png"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/look-dark.png"><img alt="A violet QR code made of dots, with controls for shape and color" src="docs/images/look-light.png"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/notice-dark.png"><img alt="Page shown after a scan with the destination, a Continue button and a button to report the code" src="docs/images/notice-light.png"></picture></td>
+</tr>
+<tr>
+<td valign="top">A private edit link changes, pauses or deletes the code and shows how often it was scanned.</td>
+<td valign="top">Three shapes and any color dark enough to scan. Download as SVG for print or PNG for screens.</td>
+<td valign="top">People who scan a visitor's code see the destination first. Codes made by the administrator forward directly.</td>
+</tr>
+</table>
+
+Scans are counted without storing IP addresses, cookies or device data. The interface is available in English and German and follows the browser setting.
+
+## Good to know before you print
+
+- **The address is permanent.** It is part of every printed code. If you host the service yourself, choose a domain you will keep.
+- **The service has to stay online.** If it is down, its codes lead nowhere.
+- **Keep the edit link.** Without an account there is no other way to change a visitor's code. The administrator can block or delete it, but not recover the link.
+
+## Host it yourself
+
+You need Docker with Compose.
 
 ```sh
+git clone https://github.com/Lxx464/celex-qr.git
+cd celex-qr
 mkdir -p data && chmod 700 data
 cp .env.example .env && chmod 600 .env
 id
 ```
 
-In `.env`, set `ADMIN_PASSWORD` to a random password of at least 16 characters and `PUID`/`PGID` to the numbers printed by `id`. Then:
+Open `.env`, set `ADMIN_PASSWORD` to a random password of at least 16 characters, and set `PUID` and `PGID` to the numbers printed by `id`. Then start the service:
 
 ```sh
 docker compose up -d --build
 ```
 
-The service runs at <http://127.0.0.1:8788>. Going public, abuse protection, updates and backups are described in [docs/operations.md](docs/operations.md).
+Celex QR Studio now runs at <http://127.0.0.1:8788>, reachable only from the server itself. Sign in at `/admin` to create codes. Codes that others can scan need a public address: [set up HTTPS and your domain](docs/operations.md#go-public) before you print anything.
 
-## Development
+## Documentation
 
-Node.js 24, no installation needed:
-
-```sh
-npm test                                   # server, address checks, texts
-ADMIN_PASSWORD=local-development-only PUBLIC_CREATE=1 npm start
-```
-
-`test/browser.mjs` clicks through the pages in Chromium and reads the downloaded codes with a decoder. The packages it needs are listed in [test.yml](.github/workflows/test.yml).
-
-The three corner marks stay square in every shape. In tests with OpenCV, codes with rounded corner marks were often not recognised.
-
-The interface uses the Celex design system. `public/celex.css` and `public/celex-mark.svg` are unchanged copies of version 1.2.0; replace them as a whole when a new version comes out. `public/style.css` holds only what this app adds.
+- [Operations](docs/operations.md): public access, protection against abuse, legal pages, updates, backups
+- [Security](SECURITY.md): what is protected, what is not, and reporting
+- [Contributing](CONTRIBUTING.md): development and tests
 
 ## License
 
-[MIT](LICENSE). Bundled parts keep their own licenses: Inter and Martian Mono ([SIL OFL](public/fonts/)) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) ([MIT](public/vendor/qrcode-LICENSE.txt)).
+[MIT](LICENSE). Bundled parts keep their own licenses: Inter and Martian Mono ([SIL OFL](public/fonts/)) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) ([MIT](public/vendor/qrcode-LICENSE.txt)). The Celex mark identifies the Celex project.
+
+QR Code is a registered trademark of DENSO WAVE INCORPORATED.

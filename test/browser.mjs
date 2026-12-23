@@ -107,7 +107,10 @@ try {
 
   // The language can be changed without losing the edit link.
   await page.reload();
-  await page.getByText('1-mal, davon 1 in den letzten 30 Tagen.').waitFor();
+  await page.getByText('Einmal, am ').waitFor();
+  await visitor.reload();
+  await page.reload();
+  await page.getByText('2-mal, davon 2 in den letzten 30 Tagen.').waitFor();
   assert.ok(await page.getByRole('radio', { name: 'Rot', exact: true }).isChecked(), 'the appearance saves itself');
   assert.equal(await page.locator('#name').inputValue(), 'Speisekarte Tisch 4');
   await page.locator('.languages a[hreflang=en]').click();

@@ -84,7 +84,7 @@ export function lookControls(container, look, onChange) {
 export function showQr(container, text, look) {
   const svg = new DOMParser().parseFromString(qrSvg(text, look), 'image/svg+xml').documentElement;
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'QR-Code: ' + text);
+  svg.setAttribute('aria-label', t('codeImage', { text }));
   container.replaceChildren(document.importNode(svg, true));
 }
 
