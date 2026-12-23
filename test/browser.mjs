@@ -34,11 +34,14 @@ async function checkLayout(page, state) {
       await page.setViewportSize({ width, height: 900 });
       const problems = await page.evaluate(async () => {
         await document.fonts.ready;
+        await Promise.all(document.getAnimations().filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished.catch(() => {})));
         const found = document.documentElement.scrollWidth > innerWidth ? ['page scrolls sideways'] : [];
-        for (const control of document.querySelectorAll('button:not(.notice .text), .button, input:not([type=radio], [type=color]), fieldset label, header a')) {
+        for (const control of document.querySelectorAll('button, .cx-btn, input:not([type=radio], [type=color]), fieldset label, .cx-brand')) {
           const box = control.getBoundingClientRect();
           if (!box.width) continue;
-          if (box.height < 43.5 || box.left < 0 || box.right > innerWidth + 1) found.push(`${control.outerHTML.slice(0, 80)} ${Math.round(box.height)}px`);
+          // The design system allows 32px in table rows on large screens without touch.
+          const smallest = innerWidth >= 768 && control.closest('[data-density=compact]') ? 32 : 44;
+          if (box.height < smallest - .5 || box.left < 0 || box.right > innerWidth + 1) found.push(`${control.outerHTML.slice(0, 80)} ${Math.round(box.height)}px`);
         }
         return found;
       });
@@ -57,11 +60,11 @@ try {
   await checkLayout(page, 'create');
 
   await page.fill('#target', 'javascript:alert(1)');
-  await page.click('#create .primary');
+  await page.click('#create [data-kind=primary]');
   await page.getByText('Nur Webadressen mit http oder https').waitFor();
   await page.fill('#target', 'example.org/speisekarte');
   await page.getByRole('radio', { name: 'Rund', exact: true }).check();
-  await page.click('#create .primary');
+  await page.click('#create [data-kind=primary]');
   await page.locator('#keep').waitFor();
   await page.fill('#name', 'Speisekarte Tisch 4');
   await page.locator('#name').blur();
@@ -88,16 +91,16 @@ try {
   await page.locator('input[type=color]').evaluate((input) => { input.value = '#e1ff24'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.getByText('Diese Farbe ist zu hell zum Scannen').waitFor();
 
-  assert.ok(await page.locator('#form .primary').isHidden());
+  assert.ok(await page.locator('#form [data-kind=primary]').isHidden());
   await page.fill('#target', 'example.org/winterkarte');
-  await page.click('#form .primary');
+  await page.click('#form [data-kind=primary]');
   await page.getByText('Der gedruckte Code führt ab jetzt hierhin.').waitFor();
 
   // Someone else scans the printed code.
   const visitor = await open({ colorScheme: 'light', viewport: { width: 390, height: 844 } });
   await visitor.goto(link);
   assert.equal(await visitor.locator('h1').textContent(), 'Dieser Code führt zu example.org');
-  assert.equal(await visitor.locator('.button').getAttribute('href'), 'https://example.org/winterkarte');
+  assert.equal(await visitor.locator('.cx-btn[data-kind=primary]').getAttribute('href'), 'https://example.org/winterkarte');
   await checkLayout(visitor, 'notice');
   await visitor.getByRole('button', { name: 'Code melden' }).click();
   await visitor.getByText('Danke, die Meldung ist da.').waitFor();
@@ -120,24 +123,24 @@ try {
   await admin.goto(server.base + '/admin');
   await admin.fill('#password', password);
   await admin.getByRole('button', { name: 'Anmelden' }).click();
-  await admin.locator('td.reported').filter({ hasText: '1' }).waitFor();
+  await admin.locator('td[data-status=error]').filter({ hasText: '1' }).waitFor();
   await admin.fill('#host-form input', 'betrug.example.net');
   await admin.click('#host-form button');
   await admin.locator('#hosts strong').filter({ hasText: 'betrug.example.net' }).waitFor();
   await checkLayout(admin, 'admin');
   await admin.goto(server.base);
   await admin.fill('#target', 'example.org/visitenkarte');
-  await admin.click('#create .primary');
+  await admin.click('#create [data-kind=primary]');
   await admin.waitForURL(/\/edit#~/);
   await admin.locator('#editor').waitFor();
   assert.ok(await admin.locator('#edit-link-row').isHidden());
   await admin.fill('#target', 'example.org/kontakt');
-  await admin.click('#form .primary');
+  await admin.click('#form [data-kind=primary]');
   await admin.getByText('Der gedruckte Code führt ab jetzt hierhin.').waitFor();
 
   await page.goto(editLink);
   await page.getByRole('button', { name: 'Code löschen' }).first().click();
-  await page.locator('#confirm .danger').click();
+  await page.locator('#confirm [data-kind=danger]').click();
   await page.getByText('Gelöscht.').waitFor();
   await page.goto(link);
   await page.getByText('Diesen Code gibt es nicht').waitFor();

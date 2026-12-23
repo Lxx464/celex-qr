@@ -1,39 +1,41 @@
-<form id="login" class="message" hidden>
-  <h1><label for="password">{{password}}</label></h1>
-  <input id="password" class="destination" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="login-error">
-  <p id="login-error" class="error" role="alert"></p>
-  <button class="primary" type="submit">{{signIn}}</button>
+<form id="login" class="message cx-stack" hidden>
+  <h1 class="cx-title"><label for="password">{{password}}</label></h1>
+  <input id="password" class="cx-field" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="login-error">
+  <p id="login-error" data-status="error" role="alert"></p>
+  <button class="cx-btn" data-kind="primary" type="submit">{{signIn}}</button>
 </form>
 <div id="dashboard" hidden>
   <div class="admin-head">
-    <h1 id="summary"></h1>
-    <a class="button primary" href="/">{{create}}</a>
-    <button type="button" class="text" id="logout">{{signOut}}</button>
+    <h1 class="cx-title" id="summary"></h1>
+    <a class="cx-btn" data-kind="primary" href="/">{{create}}</a>
+    <button type="button" class="cx-btn" id="logout">{{signOut}}</button>
   </div>
   <form id="filters" class="filters">
-    <fieldset class="tabs">
+    <fieldset class="filter">
       <legend class="visually-hidden">{{show}}</legend>
-      <label><input type="radio" name="filter" value="all" checked><span>{{all}}</span></label>
-      <label><input type="radio" name="filter" value="own"><span>{{own}}</span></label>
-      <label><input type="radio" name="filter" value="reported"><span id="reported">{{reported}}</span></label>
-      <label><input type="radio" name="filter" value="blocked"><span>{{blockedFilter}}</span></label>
+      <div class="cx-tabs">
+        <label><input type="radio" name="filter" value="all" checked><span class="cx-tab">{{all}}</span></label>
+        <label><input type="radio" name="filter" value="own"><span class="cx-tab">{{own}}</span></label>
+        <label><input type="radio" name="filter" value="reported"><span class="cx-tab" id="reported">{{reported}}</span></label>
+        <label><input type="radio" name="filter" value="blocked"><span class="cx-tab">{{blockedFilter}}</span></label>
+      </div>
     </fieldset>
-    <input type="search" name="q" placeholder="{{search}}" aria-label="{{search}}" autocomplete="off">
+    <input type="search" class="cx-field" name="q" placeholder="{{search}}" aria-label="{{search}}" autocomplete="off">
   </form>
-  <p id="error" class="error" role="alert"></p>
-  <table>
+  <p id="error" data-status="error" role="alert"></p>
+  <table class="cx-table" data-density="compact">
     <thead><tr><th>{{target}}</th><th class="number">{{scans}}</th><th class="number">{{reports}}</th><th><span class="visually-hidden">{{actions}}</span></th></tr></thead>
     <tbody id="codes"></tbody>
   </table>
   <section class="hosts">
     <h2>{{hostsTitle}}</h2>
-    <p>{{hostsHint}}</p>
-    <form id="host-form" class="copy-field" novalidate>
-      <input name="host" aria-label="{{host}}" placeholder="example.com" autocomplete="off" required>
-      <button type="submit">{{block}}</button>
+    <p class="cx-muted">{{hostsHint}}</p>
+    <form id="host-form" class="input-row" novalidate>
+      <input name="host" class="cx-field" aria-label="{{host}}" placeholder="example.com" autocomplete="off" required>
+      <button class="cx-btn" type="submit">{{block}}</button>
     </form>
-    <p id="host-error" class="error" role="alert"></p>
-    <ul id="hosts"></ul>
+    <p id="host-error" data-status="error" role="alert"></p>
+    <ul id="hosts" class="rows"></ul>
   </section>
 </div>
 <!--confirm-->

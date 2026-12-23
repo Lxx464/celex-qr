@@ -4,7 +4,7 @@ const read=path=>readFileSync(path,'utf8')
 const spec=JSON.parse(read('.github/celex-design.json'))
 const app=process.env.GITHUB_REPOSITORY?.split('/').pop() || process.argv[2]
 const config={
- 'celex-qr':[['public/style.css'],'.primary',['dark','light']],
+ 'celex-qr':[['public/celex.css','public/style.css'],'.cx-btn[data-kind=primary]',['dark','light']],
  'celex-drop':[['public/style.css'],'.primary',['dark','light']],
  'celex-cloud':[['public/styles.css'],'.primary',['dark','light']],
  'celex-capital':[['src/styles/02-tokens.css','src/styles/04-primitives.css'],'.cx-btn--primary',['dark']],

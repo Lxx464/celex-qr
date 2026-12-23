@@ -38,6 +38,8 @@ ADMIN_PASSWORD=local-development-only PUBLIC_CREATE=1 npm start
 
 The three corner marks stay square in every shape. In tests with OpenCV, codes with rounded corner marks were often not recognised.
 
+The interface uses the Celex design system. `public/celex.css` and `public/celex-mark.svg` are unchanged copies of version 1.2.0; replace them as a whole when a new version comes out. `public/style.css` holds only what this app adds.
+
 ## License
 
 [MIT](LICENSE). Bundled parts keep their own licenses: Inter and Martian Mono ([SIL OFL](public/fonts/)) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) ([MIT](public/vendor/qrcode-LICENSE.txt)).
