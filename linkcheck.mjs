@@ -18,6 +18,7 @@ const MAX_REDIRECTS = 5;
 const MAX_PARALLEL = 8;
 const MAX_WAITING = 100;
 const BAD_CERTIFICATE = ['CERT_HAS_EXPIRED', 'ERR_TLS_CERT_ALTNAME_INVALID'];
+const DROPPED = ['ECONNRESET', 'EPIPE', 'ECONNREFUSED'];
 // Failures that say more about this server than about the destination.
 const OWN_TROUBLE = ['EAI_AGAIN', 'ENETUNREACH', 'EMFILE', 'ENOMEM'];
 
@@ -71,7 +72,11 @@ export function createLinkCheck({ resolve = async (host) => (await lookup(host, 
   return async (target) => {
     const known = cache.get(target);
     if (known && known.until > Date.now()) return known.state;
-    const state = await inTurn(() => check(target)).catch((error) => {
+    const state = await inTurn(() => check(target).catch((error) => {
+      // A single dropped connection is no reason to warn.
+      if (!DROPPED.includes(error.code)) throw error;
+      return check(target);
+    })).catch((error) => {
       if (OWN_TROUBLE.includes(error.code)) return 'ok';
       return BAD_CERTIFICATE.includes(error.code) ? 'certificate' : error.code?.startsWith('UNABLE_TO_') || error.code?.includes('SIGNED_CERT') ? 'ok' : 'unreachable';
     });
