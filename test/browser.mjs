@@ -36,7 +36,7 @@ async function checkLayout(page, state) {
         await document.fonts.ready;
         await Promise.all(document.getAnimations().filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished.catch(() => {})));
         const found = document.documentElement.scrollWidth > innerWidth ? ['page scrolls sideways'] : [];
-        for (const control of document.querySelectorAll('button, .cx-btn, input:not([type=radio], [type=color]), fieldset label, .cx-brand')) {
+        for (const control of document.querySelectorAll('button, .cx-btn, input:not([type=radio], [type=color]), textarea, summary, fieldset label, .cx-brand')) {
           const box = control.getBoundingClientRect();
           if (!box.width) continue;
           // The design system allows 32px in table rows on large screens without touch.
@@ -105,10 +105,111 @@ try {
   await visitor.getByRole('button', { name: 'Code melden' }).click();
   await visitor.getByText('Danke, die Meldung ist da.').waitFor();
 
+  // Another destination by time. Midnight to midnight applies on every day the test may run.
+  await page.goto(editLink);
+  await page.route('**/api/check', (route) => route.fulfill({ json: { 'https://example.org/winterkarte': 'missing' } }));
+  await page.reload();
+  await page.locator('#dead').getByText('gibt es keine Seite mehr').waitFor();
+  await page.getByRole('button', { name: 'Zeit hinzufügen' }).click();
+  await page.fill('#rule-form [name=target]', 'example.org/mittagskarte');
+  await checkLayout(page, 'edit-rule');
+  for (const day of await page.locator('#days input').all()) await day.uncheck();
+  await page.click('#rule-form [data-kind=primary]');
+  await page.getByText('Wähle mindestens einen Tag').waitFor();
+  for (const day of await page.locator('#days input').all()) await day.check();
+  await page.fill('#rule-form [name=from]', '00:00');
+  await page.fill('#rule-form [name=until]', '00:00');
+  await page.click('#rule-form [data-kind=primary]');
+  await page.locator('#rules .now').waitFor();
+  await page.getByRole('button', { name: 'Zeit hinzufügen' }).click();
+  await page.locator('#rule-form label').filter({ hasText: 'Zeitraum' }).first().click();
+  await page.fill('#rule-form [name=start]', '2031-07-12T20:00');
+  await page.fill('#rule-form [name=target]', 'example.org/fotos');
+  await page.click('#rule-form [data-kind=primary]');
+  await page.locator('#rules li').nth(1).waitFor();
+  assert.match(await page.locator('#rules li').first().textContent(), /12\.07\.2031, 20:00[\s\S]*example\.org\/fotos/);
+  await checkLayout(page, 'edit-schedule');
+  await visitor.goto(link + '?lang=de'); // not counted as a scan
+  assert.equal(await visitor.locator('.cx-btn[data-kind=primary]').getAttribute('href'), 'https://example.org/mittagskarte');
+  await page.locator('#rules .now').waitFor();
+  while (await page.locator('#rules li').count()) {
+    const left = await page.locator('#rules li').count();
+    await page.locator('#rules li').first().getByRole('button', { name: 'Entfernen' }).click();
+    await page.locator('#rules li').nth(left - 1).waitFor({ state: 'detached' });
+  }
+
+  // Print templates, read like a phone would read the printed sheet.
+  await page.click('#templates');
+  await page.fill('#print [name=headline]', 'Unsere Speisekarte');
+  await page.fill('#print [name=secondLine]', 'Café Lindenhof');
+  for (const [template, name] of [['tent', 'Tischaufsteller'], ['stickers', 'Aufkleber'], ['cards', 'Visitenkarten']]) {
+    await page.locator(`#print [value=${template}]`).check();
+    const svg = await page.locator('#print-preview').innerHTML();
+    await reader.setViewportSize({ width: 840, height: 1188 });
+    await reader.setContent(`<body style="margin:0">${svg}`);
+    assert.equal(decode(await reader.screenshot({ clip: { tent: { x: 40, y: 400, width: 320, height: 390 }, stickers: { x: 64, y: 54, width: 224, height: 260 }, cards: { x: 270, y: 50, width: 150, height: 210 } }[template] })), link, template);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#print [data-kind=primary]')]);
+    assert.equal(download.suggestedFilename(), `Speisekarte-Tisch-4-${name}.pdf`);
+    assert.match(readFileSync(await download.path(), 'latin1'), /^%PDF-1\.6\n[\s\S]*%%EOF\n$/);
+    if (template === 'tent') await checkLayout(page, 'print');
+  }
+  await page.fill('#print [name=headline]', '東京');
+  await page.getByText('東 京').waitFor();
+  assert.ok(await page.locator('#print [data-kind=primary]').isDisabled());
+  await page.click('#close-print');
+
+  // A page of its own instead of a link.
+  await page.goto(server.base);
+  await page.locator('#kind label').nth(1).click();
+  await checkLayout(page, 'create-page');
+  await page.click('#create [data-kind=primary]');
+  await page.locator('#error:not(:empty)').waitFor();
+  await page.fill('#page-title', 'Café Lindenhof');
+  await page.click('#create [data-kind=primary]');
+  await page.locator('#page-form').waitFor();
+  await page.fill('#page-form [name=text]', 'Schön, dass du da bist.\nWir haben täglich ab 11 Uhr geöffnet.');
+  for (const [label, target] of [['Speisekarte', 'example.org/karte'], ['Tisch reservieren', 'example.com/reservieren']]) {
+    await page.click('#add-link');
+    await page.locator('.link-row').last().locator('input').first().fill(label);
+    await page.locator('.link-row').last().locator('input').last().fill(target);
+  }
+  await page.click('#wifi-part summary');
+  await page.fill('[name=wifiName]', 'Lindenhof Gäste');
+  await page.fill('[name=wifiPassword]', 'kurz');
+  await page.click('#page-form [data-kind=primary]');
+  await page.locator('#page-error:not(:empty)').waitFor();
+  await page.fill('[name=wifiPassword]', 'apfelkuchen-11');
+  await page.click('#contact-part summary');
+  await page.fill('[name=contactName]', 'Mara Berg');
+  await page.fill('[name=contactPhone]', '030 1234567');
+  await page.fill('[name=contactEmail]', 'hallo@example.org');
+  await page.click('#page-form [data-kind=primary]');
+  await page.locator('#page-note:not(:empty)').waitFor();
+  await checkLayout(page, 'edit-page');
+  const pageLink = await page.locator('#code-link').inputValue();
+  assert.equal(await page.locator('#view-page').getAttribute('href'), pageLink + '?lang=de');
+  await visitor.goto(pageLink);
+  assert.equal(await visitor.locator('h1').textContent(), 'Café Lindenhof');
+  assert.deepEqual(await visitor.locator('.page-links span').allTextContents(), ['example.org', 'example.com']);
+  await checkLayout(visitor, 'mini');
+  await visitor.locator('.copy').last().click();
+  const [contactFile] = await Promise.all([visitor.waitForEvent('download'), visitor.locator('a[href$=".vcf"]').click()]);
+  assert.match(readFileSync(await contactFile.path(), 'utf8'), /FN:Mara Berg/);
+  await visitor.getByRole('button', { name: 'Seite melden' }).or(visitor.locator('#report')).first().click();
+  await visitor.locator('#report-status:not(:empty)').waitFor();
+  // Leaving the page for an address is announced and removes it.
+  await page.locator('#kind label').first().click();
+  await page.locator('#replaces-page').waitFor();
+  await page.fill('#target', 'example.org/neu');
+  await page.click('#form [data-kind=primary]');
+  await page.locator('#replaces-page').waitFor({ state: 'hidden' });
+  await page.goto(editLink);
+  await page.locator('#editor').waitFor();
+
   // The language can be changed without losing the edit link.
   await page.reload();
   await page.getByText('Einmal, am ').waitFor();
-  await visitor.reload();
+  await visitor.goto(link);
   await page.reload();
   await page.getByText('2-mal, davon 2 in den letzten 30 Tagen.').waitFor();
   assert.ok(await page.getByRole('radio', { name: 'Rot', exact: true }).isChecked(), 'the appearance saves itself');
@@ -122,14 +223,18 @@ try {
   await page.getByText('Von diesem Gerät').waitFor();
   await checkLayout(page, 'saved');
 
+  await page.evaluate((body) => fetch('/api/codes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), {
+    shape: 'square', color: '#101010', page: { title: 'Sommerfest', text: 'Ein langes Wort: ' + 'x'.repeat(200), links: [{ label: 'Anfahrt', target: 'example.org/anfahrt' }], contact: { name: 'Mara Berg', phone: '030 1234567' } },
+  });
   const admin = await open();
   await admin.goto(server.base + '/admin');
   await admin.fill('#password', password);
   await admin.getByRole('button', { name: 'Anmelden' }).click();
-  await admin.locator('td[data-status=error]').filter({ hasText: '1' }).waitFor();
+  await admin.locator('td[data-status=error]').filter({ hasText: '1' }).first().waitFor();
   await admin.fill('#host-form input', 'betrug.example.net');
   await admin.click('#host-form button');
   await admin.locator('#hosts strong').filter({ hasText: 'betrug.example.net' }).waitFor();
+  await admin.getByText('Mini-Seite: Sommerfest').waitFor();
   await checkLayout(admin, 'admin');
   await admin.goto(server.base);
   await admin.fill('#target', 'example.org/visitenkarte');
@@ -144,7 +249,7 @@ try {
   await page.goto(editLink);
   await page.getByRole('button', { name: 'Code löschen' }).first().click();
   await page.locator('#confirm [data-kind=danger]').click();
-  await page.getByText('Gelöscht.').waitFor();
+  await page.getByRole('heading', { name: 'Gelöscht.' }).waitFor();
   await page.goto(link);
   await page.getByText('Diesen Code gibt es nicht').waitFor();
   await checkLayout(page, 'missing');

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Send people to other destinations by time: on chosen weekdays between two times, or from and until a date.
+- Show a mini page with links, Wi-Fi details and a contact instead of forwarding.
+- Download table stands, stickers and business cards as an A4 PDF.
+- Warn on the edit page when a destination is gone, does not answer or has an invalid certificate. `LINK_CHECK=0` turns this off.
+
 ## 0.1.0
 
 First public release.

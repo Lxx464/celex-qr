@@ -22,7 +22,7 @@ On your own server or NAS it runs as a single Docker container with Node.js and 
 <th width="33%">See where it leads</th>
 </tr>
 <tr>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/edit-dark.png"><img alt="Edit page with the destination, a name, the number of scans and the private edit link" src="docs/images/edit-light.png"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/edit-dark.png"><img alt="Edit page with the destination in a text field and a button to add other destinations by time" src="docs/images/edit-light.png"></picture></td>
 <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/look-dark.png"><img alt="A violet QR code made of dots, with controls for shape and color" src="docs/images/look-light.png"></picture></td>
 <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/notice-dark.png"><img alt="Page shown after a scan with the destination, a Continue button and a button to report the code" src="docs/images/notice-light.png"></picture></td>
 </tr>
@@ -31,7 +31,24 @@ On your own server or NAS it runs as a single Docker container with Node.js and 
 <td valign="top">Three shapes and any color dark enough to scan. Download as SVG for print or PNG for screens.</td>
 <td valign="top">People who scan a visitor's code see the destination first. Codes made by the administrator forward directly.</td>
 </tr>
+<tr>
+<th>Switch by time</th>
+<th>Show a page instead</th>
+<th>Print it right away</th>
+</tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/schedule-dark.png"><img alt="Two other destinations: photos from a date on, and a lunch menu from Monday to Friday between 11:00 and 14:30" src="docs/images/schedule-light.png"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/page-dark.png"><img alt="Mini page of a café with links, Wi-Fi name and password, and a contact" src="docs/images/page-light.png"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/print-dark.png"><img alt="Dialog for a table stand with headline, second line and preview" src="docs/images/print-light.png"></picture></td>
+</tr>
+<tr>
+<td valign="top">Lunch menu at noon, dinner menu in the evening, or the photos once the party is over.</td>
+<td valign="top">A small page with several links, Wi-Fi details or a contact that people can save.</td>
+<td valign="top">Table stand, stickers or business cards as an A4 PDF, with your own text.</td>
+</tr>
 </table>
+
+The edit page also warns when a destination no longer exists or does not answer.
 
 Scans are counted without storing IP addresses, cookies or device data. The interface is available in English and German and follows the browser setting.
 
@@ -63,7 +80,7 @@ Celex QR Studio now runs at <http://127.0.0.1:8788>, reachable only from the ser
 
 ## Documentation
 
-- [Operations](docs/operations.md): public access, protection against abuse, legal pages, updates, backups
+- [Operations](docs/operations.md): public access, protection against abuse, destination check, legal pages, updates, backups
 - [Security](SECURITY.md): what is protected, what is not, and reporting
 - [Contributing](CONTRIBUTING.md): development and tests
 

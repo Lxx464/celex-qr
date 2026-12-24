@@ -5,20 +5,97 @@
 </section>
 <div id="editor" class="stage" hidden>
   <div class="lead">
-    <form id="form" class="cx-stack" novalidate>
+    <div class="cx-stack">
       <p id="state" class="cx-notice" data-status="warning"></p>
-      <h1 class="cx-title"><label for="target">{{leads}}</label></h1>
+      <h1 class="cx-title" id="leads">{{leads}}</h1>
+      <!--kind-->
+      <ul id="dead" class="cx-stack" role="status"></ul>
+    </div>
+    <form id="form" class="cx-stack" novalidate>
+      <p id="replaces-page" class="cx-muted" hidden>{{replacesPage}}</p>
       <div class="input-row">
-        <input id="target" class="cx-field" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="2048" required aria-describedby="error">
+        <input id="target" class="cx-field" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="2048" required aria-label="{{kindAddress}}" aria-describedby="error">
         <button class="cx-btn" data-kind="primary" type="submit" hidden>{{save}}</button>
       </div>
       <p id="error" data-status="error" role="alert"></p>
       <p id="saved-note" role="status"></p>
     </form>
+    <form id="page-form" class="cx-stack" novalidate hidden>
+      <label>{{pageNameLabel}}<input class="cx-field" name="title" maxlength="80" autocomplete="off" required placeholder="{{pageTitlePlaceholder}}"></label>
+      <label>{{pageTextLabel}}<textarea class="cx-field" name="text" maxlength="600" rows="3"></textarea></label>
+      <fieldset class="cx-stack">
+        <legend>{{links}}</legend>
+        <ul id="page-links" class="cx-stack"></ul>
+        <div><button type="button" class="cx-btn" id="add-link">{{addLink}}</button></div>
+      </fieldset>
+      <details class="part" id="wifi-part">
+        <summary>{{wifi}}</summary>
+        <div class="cx-stack">
+          <p class="cx-muted">{{wifiHint}}</p>
+          <div class="pair">
+            <label>{{wifiName}}<input class="cx-field" name="wifiName" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+            <label>{{password}}<input class="cx-field" name="wifiPassword" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          </div>
+        </div>
+      </details>
+      <details class="part" id="contact-part">
+        <summary>{{contact}}</summary>
+        <div class="cx-stack">
+          <p class="cx-muted">{{contactHint}}</p>
+          <div class="pair">
+            <label>{{contactName}}<input class="cx-field" name="contactName" maxlength="80" autocomplete="off"></label>
+            <label>{{company}}<input class="cx-field" name="contactCompany" maxlength="80" autocomplete="off"></label>
+            <label>{{phone}}<input class="cx-field" name="contactPhone" type="tel" maxlength="40" autocomplete="off"></label>
+            <label>{{email}}<input class="cx-field" name="contactEmail" type="email" maxlength="120" autocomplete="off"></label>
+          </div>
+          <label>{{address}}<input class="cx-field" name="contactAddress" maxlength="160" autocomplete="off"></label>
+        </div>
+      </details>
+      <p id="page-error" data-status="error" role="alert"></p>
+      <div class="cx-actions">
+        <button class="cx-btn" data-kind="primary" type="submit">{{savePage}}</button>
+        <a class="cx-btn" id="view-page" target="_blank" rel="noopener">{{viewPage}}</a>
+        <span id="page-note" data-status="success" role="status"></span>
+      </div>
+    </form>
     <section id="keep" class="cx-panel cx-stack" hidden>
       <h2>{{keepTitle}}</h2>
       <p class="cx-muted">{{keepText}}</p>
       <div class="input-row"><input readonly aria-label="{{editLink}}" class="cx-field edit-link"><button type="button" class="cx-btn copy" data-kind="primary">{{copy}}</button></div>
+    </section>
+    <section id="schedule" class="cx-stack">
+      <h2>{{scheduleTitle}}</h2>
+      <p class="hint">{{scheduleHint}}</p>
+      <ul id="rules" class="rows" hidden></ul>
+      <p id="zone" class="cx-muted" hidden></p>
+      <p id="schedule-error" data-status="error" role="alert"></p>
+      <div><button type="button" class="cx-btn" id="add-rule">{{addRule}}</button></div>
+      <form id="rule-form" class="cx-panel cx-stack" novalidate hidden>
+        <fieldset class="filter">
+          <legend class="visually-hidden">{{ruleKind}}</legend>
+          <div class="cx-tabs">
+            <label><input type="radio" name="kind" value="weekly" checked><span class="cx-tab">{{weekly}}</span></label>
+            <label><input type="radio" name="kind" value="dated"><span class="cx-tab">{{dated}}</span></label>
+          </div>
+        </fieldset>
+        <div id="weekly" class="cx-stack">
+          <fieldset><legend class="visually-hidden">{{days}}</legend><div id="days" class="days"></div></fieldset>
+          <div class="pair">
+            <label>{{from}}<input class="cx-field" name="from" type="time" value="11:00"></label>
+            <label>{{until}}<input class="cx-field" name="until" type="time" value="14:30"></label>
+          </div>
+        </div>
+        <div id="dated" class="pair" hidden>
+          <label>{{fromOptional}}<input class="cx-field" name="start" type="datetime-local" min="2020-01-01T00:00" max="2099-12-31T23:59"></label>
+          <label>{{untilOptional}}<input class="cx-field" name="end" type="datetime-local" min="2020-01-01T00:00" max="2099-12-31T23:59"></label>
+        </div>
+        <label>{{ruleTarget}}<input class="cx-field" name="target" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="{{placeholder}}"></label>
+        <p id="rule-error" data-status="error" role="alert"></p>
+        <div class="cx-actions">
+          <button class="cx-btn" data-kind="primary" type="submit">{{saveRule}}</button>
+          <button type="button" class="cx-btn" id="discard-rule">{{discard}}</button>
+        </div>
+      </form>
     </section>
     <label>{{name}}<input id="name" class="cx-field" autocomplete="off" maxlength="80" placeholder="{{namePlaceholder}}"></label>
     <div>
@@ -41,8 +118,36 @@
       <div class="downloads">
         <button type="button" class="cx-btn" data-kind="primary" id="svg">{{downloadSvg}}</button>
         <button type="button" class="cx-btn" id="png">{{downloadPng}}</button>
+        <button type="button" class="cx-btn" id="templates">{{printTemplates}}</button>
       </div>
     </div>
   </section>
 </div>
+<dialog id="print" class="cx-dialog cx-panel" aria-labelledby="print-title">
+  <form class="cx-stack" novalidate>
+    <h2 id="print-title">{{printTemplates}}</h2>
+    <div class="print-options">
+      <div class="cx-stack">
+        <fieldset class="filter">
+          <legend class="visually-hidden">{{template}}</legend>
+          <div class="cx-tabs">
+            <label><input type="radio" name="template" value="tent" checked><span class="cx-tab">{{tent}}</span></label>
+            <label><input type="radio" name="template" value="stickers"><span class="cx-tab">{{stickers}}</span></label>
+            <label><input type="radio" name="template" value="cards"><span class="cx-tab">{{cards}}</span></label>
+          </div>
+        </fieldset>
+        <label>{{headline}}<input class="cx-field" name="headline" maxlength="60" autocomplete="off" value="{{headlineDefault}}"></label>
+        <label>{{secondLine}}<input class="cx-field" name="secondLine" maxlength="90" autocomplete="off"></label>
+        <p id="print-hint" class="cx-muted"></p>
+        <p class="cx-muted">{{printHint}}</p>
+        <p id="print-error" data-status="error" role="alert"></p>
+        <div class="cx-actions">
+          <button class="cx-btn" data-kind="primary" type="submit">{{downloadPdf}}</button>
+          <button type="button" class="cx-btn" id="close-print">{{close}}</button>
+        </div>
+      </div>
+      <div id="print-preview" role="img" aria-label="{{preview}}"></div>
+    </div>
+  </form>
+</dialog>
 <!--confirm-->

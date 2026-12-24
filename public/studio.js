@@ -18,6 +18,17 @@ function listSaved() {
 }
 listSaved();
 
+const isPage = () => $('#kind input:checked').value === 'page';
+function showKind() {
+  $('#leads').textContent = t(isPage() ? 'leadsPageNew' : 'leadsNew');
+  $('#target').hidden = isPage();
+  $('#page-title').hidden = $('#page-promise').hidden = !isPage();
+  $('#notice-hint').hidden = isPage();
+  showError(null);
+}
+$('#kind').addEventListener('change', showKind);
+showKind();
+
 let session = {};
 const ready = api('GET', '/api/session').then((result) => {
   session = result;
@@ -33,7 +44,7 @@ $('#create').addEventListener('submit', async (event) => {
   try {
     await ready;
     const code = await api('POST', '/api/codes', {
-      body: { target: $('#target').value, ...look },
+      body: { ...(isPage() ? { page: { title: $('#page-title').value } } : { target: $('#target').value }), ...look },
       headers: session.admin ? { 'X-CSRF-Token': session.csrf } : {},
     });
     if (!code.public) return location.assign(`/edit${chosenLanguage}#~${code.slug}`);
