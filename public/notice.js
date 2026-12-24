@@ -1,6 +1,7 @@
-import { $, api, t } from './common.mjs';
+import { $, api, enableCopyButtons, t } from './common.mjs';
 
-$('#report').addEventListener('click', async () => {
+enableCopyButtons();
+$('#report')?.addEventListener('click', async () => {
   $('#report').hidden = true;
   try {
     await api('POST', '/api/report', { body: { slug: $('#report').dataset.slug } });

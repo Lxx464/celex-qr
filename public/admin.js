@@ -30,9 +30,16 @@ function codeRow(code) {
   if (code.reports && !code.blocked) actions.append(actionButton('dismiss', moderate('dismiss')));
   if (!code.own || code.blocked) actions.append(actionButton(code.blocked ? 'unblock' : 'block', moderate(code.blocked ? 'unblock' : 'block')));
   actions.append(actionButton('removeShort', async () => { if (await confirmRemoval()) await moderate('delete')(); }, 'danger'));
+  // Everything the code can show, so that a reported code can be judged without scanning it at the right time.
+  const { page } = code;
+  const contents = [
+    ...(page ? [page.text, ...page.links.map((link) => `${link.label} ${shortAddress(link.target)}`), page.wifi && `${t('wifi')}: ${page.wifi.name}`, page.contact && Object.values(page.contact).filter(Boolean).join(', ')] : []),
+    ...code.schedule.map((rule) => `${t('otherTime')}: ${shortAddress(rule.target)}`),
+  ].filter(Boolean);
   const about = [code.slug, code.name, code.blocked ? t('blockedFilter') : code.paused ? t('pausedShort') : ''].filter(Boolean).join(' · ');
   return element('tr', {},
-    element('td', {}, element('strong', { textContent: shortAddress(code.target) }), element('span', { className: 'cx-muted', textContent: about })),
+    element('td', {}, element('strong', { textContent: page ? `${t('kindPage')}: ${page.title}` : shortAddress(code.target) }), element('span', { className: 'cx-muted', textContent: about }),
+      ...contents.map((text) => element('span', { className: 'cx-muted contents', textContent: text }))),
     numberCell('scans', code.scans),
     numberCell('reports', code.reports, code.reports ? 'error' : ''), element('td', { className: 'row-actions' }, actions));
 }

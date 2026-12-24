@@ -8,7 +8,7 @@ COPY --from=node-source /usr/local/bin/node /usr/local/bin/node
 # Fail at image build time if the copied binary or built-in SQLite cannot run.
 RUN /usr/local/bin/node -e "const {DatabaseSync}=require('node:sqlite'); const db=new DatabaseSync(':memory:'); db.exec('SELECT 1'); db.close()"
 WORKDIR /app
-COPY --chown=1000:1000 server.mjs targets.mjs threats.mjs ./
+COPY --chown=1000:1000 server.mjs content.mjs errors.mjs linkcheck.mjs targets.mjs threats.mjs ./
 COPY --chown=1000:1000 public ./public
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8788 DATA_DIR=/data
 USER node

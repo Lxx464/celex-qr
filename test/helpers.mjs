@@ -17,7 +17,7 @@ export async function startServer(settings = {}) {
   const start = async (extra = {}) => {
     child = spawn(process.execPath, ['server.mjs'], {
       cwd: path.join(import.meta.dirname, '..'), stdio: ['ignore', 'ignore', 'inherit'],
-      env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', ORIGIN: base, ADMIN_PASSWORD: password, DATA_DIR: data, PUBLIC_CREATE: '1', THREAT_DNS: 'off', ...settings, ...extra },
+      env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', ORIGIN: base, ADMIN_PASSWORD: password, DATA_DIR: data, PUBLIC_CREATE: '1', THREAT_DNS: 'off', LINK_CHECK: '0', ...settings, ...extra },
     });
     for (let i = 0; i < 200; i++) {
       try { if ((await fetch(base + '/health')).ok) return; } catch { /* not up yet */ }
@@ -27,5 +27,5 @@ export async function startServer(settings = {}) {
   };
   const stop = () => new Promise((resolve) => { child.once('exit', resolve); child.kill(); });
   await start();
-  return { base, data, restart: async (extra) => { await stop(); await start(extra); }, stop: async () => { await stop(); rmSync(data, { recursive: true, force: true }); } };
+  return { base, data, start, stopChild: stop, restart: async (extra) => { await stop(); await start(extra); }, stop: async () => { await stop(); rmSync(data, { recursive: true, force: true }); } };
 }

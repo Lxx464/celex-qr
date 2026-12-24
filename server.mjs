@@ -5,10 +5,14 @@ import { DatabaseSync } from 'node:sqlite';
 import { createReadStream, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkPage, checkSchedule, plainText, vCard } from './content.mjs';
+import { HttpError, fail } from './errors.mjs';
+import { createLinkCheck } from './linkcheck.mjs';
 import { checkTarget, coveringHosts, normalizeHost } from './targets.mjs';
 import { createThreatCheck } from './threats.mjs';
 import { messages, pickLanguage } from './public/i18n.mjs';
 import { SHAPES, isReadableColor } from './public/qr.mjs';
+import { activeRule } from './public/schedule.mjs';
 
 process.umask(0o077);
 const env = process.env;
@@ -33,6 +37,7 @@ const ORIGIN = originEnv('ORIGIN', 'http://127.0.0.1:8788');
 const publicCreate = env.PUBLIC_CREATE === '1';
 const publicNotice = env.PUBLIC_NOTICE !== '0';
 const isThreat = createThreatCheck(env.THREAT_DNS || '1.1.1.2');
+const linkState = env.LINK_CHECK === '0' ? null : createLinkCheck();
 const maxCodes = intEnv('MAX_CODES', 5000, 1, 1000000);
 // Codes made by visitors are removed after this long without a scan or an edit.
 const UNUSED_LIFETIME = 730 * DAY;
@@ -57,6 +62,11 @@ CREATE TABLE IF NOT EXISTS codes(
   scans INTEGER NOT NULL DEFAULT 0, last_scan INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS daily_scans(slug TEXT NOT NULL REFERENCES codes(slug) ON DELETE CASCADE, day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(slug, day)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS blocked_hosts(host TEXT PRIMARY KEY, created INTEGER NOT NULL);`);
+// Added in 0.2.0. A code with a page has an empty target.
+const columns = db.prepare('PRAGMA table_info(codes)').all().map((column) => column.name);
+for (const [name, type] of [['schedule', "TEXT NOT NULL DEFAULT '[]'"], ['zone', "TEXT NOT NULL DEFAULT ''"], ['page', 'TEXT']]) {
+  if (!columns.includes(name)) db.exec(`ALTER TABLE codes ADD COLUMN ${name} ${type}`);
+}
 
 const now = () => Date.now();
 const today = () => Math.floor(now() / DAY);
@@ -69,13 +79,19 @@ const ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
 const slugPattern = new RegExp(`^[${ALPHABET}]{7}$`);
 const newSlug = () => Array.from({ length: 7 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 
-const findCode = (slug) => (slugPattern.test(slug) ? db.prepare('SELECT * FROM codes WHERE slug=?').get(slug) : undefined);
+const parsed = (row) => row && { ...row, schedule: JSON.parse(row.schedule), page: row.page && JSON.parse(row.page) };
+const findCode = (slug) => (slugPattern.test(slug) ? parsed(db.prepare('SELECT * FROM codes WHERE slug=?').get(slug)) : undefined);
 const isBlockedHost = (host) => coveringHosts(host).some((h) => db.prepare('SELECT 1 FROM blocked_hosts WHERE host=?').get(h));
 
-/** Checked on every scan as well, because many domains turn bad only after the code was made. */
-async function leadsToBlocked({ target, owner }) {
+/** Every address a code can lead to: now, at other times or from its page. */
+const destinations = ({ target, schedule, page }) => [...(page ? page.links.map((link) => link.target) : [target]), ...schedule.map((rule) => rule.target)];
+async function isBlockedTarget(target, owner) {
   const host = normalizeHost(new URL(target).hostname);
   return isBlockedHost(host) || (owner === 'public' && await isThreat(host));
+}
+/** Checked on every scan as well, because many domains turn bad only after the code was made. One bad address blocks the whole code. */
+async function leadsToBlocked(code) {
+  return (await Promise.all(destinations(code).map((target) => isBlockedTarget(target, code.owner)))).includes(true);
 }
 
 function countScan(slug) {
@@ -96,12 +112,6 @@ setInterval(cleanup, 3600000).unref();
 
 // --- requests ---------------------------------------------------------------
 
-/** `key` names a message in public/i18n.mjs, so the browser shows it in its language. */
-class HttpError extends Error {
-  constructor(status, key) { super(key); this.status = status; this.key = key; }
-}
-const fail = (status, key) => { throw new HttpError(status, key); };
-
 function throttle(name, max) {
   let rate = rates.get(name);
   if (!rate || rate.until <= now()) rates.set(name, rate = { hits: 0, until: now() + 60000 });
@@ -116,7 +126,7 @@ async function readJson(req) {
   let bytes = 0;
   for await (const chunk of req) {
     bytes += chunk.length;
-    if (bytes > 16384) fail(413, 'errGeneric');
+    if (bytes > 49152) fail(413, 'errGeneric');
     chunks.push(chunk);
   }
   let body;
@@ -150,7 +160,7 @@ function requireAdmin(req, write = false) {
 function editableCode(req, write) {
   if (write) sameOrigin(req);
   const token = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization || '')?.[1];
-  if (token) return db.prepare('SELECT * FROM codes WHERE token_hash=?').get(sha256(token)) || fail(404, 'errEditLink');
+  if (token) return parsed(db.prepare('SELECT * FROM codes WHERE token_hash=?').get(sha256(token))) || fail(404, 'errEditLink');
   requireAdmin(req, write);
   const code = findCode(req.headers['x-code'] || '');
   if (code?.owner !== 'admin') fail(404, 'errEditLink');
@@ -160,22 +170,25 @@ function editableCode(req, write) {
 async function validTarget(raw, owner) {
   const result = checkTarget(raw, ORIGIN.hostname);
   if (result.error) fail(400, result.error);
-  if (await leadsToBlocked({ target: result.url, owner })) fail(400, 'errBlockedHost');
+  if (await isBlockedTarget(result.url, owner)) fail(400, 'errBlockedHost');
   return result.url;
 }
-function validName(raw) {
-  if (typeof raw !== 'string') fail(400, 'errName');
-  const name = raw.trim().normalize('NFC');
-  if (name.length > 80 || /[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(name)) fail(400, 'errName');
-  return name;
+const withValidTargets = (entries, owner) => Promise.all(entries.map(async (entry) => ({ ...entry, target: await validTarget(entry.target, owner) })));
+/** A code leads either to an address or to a page of its own. */
+async function validContent({ target, page }, owner) {
+  if (page === undefined) return { target: await validTarget(target, owner), page: null };
+  const checked = checkPage(page);
+  return { target: '', page: { ...checked, links: await withValidTargets(checked.links, owner) } };
 }
+const validName = (raw) => plainText(raw, 80, 'errName');
 const validShape = (shape) => (SHAPES.includes(shape) ? shape : fail(400, 'errGeneric'));
 const validColor = (color) => (isReadableColor(color) ? color.toLowerCase() : fail(400, 'errColor'));
 
 async function codeView(code) {
   const since = (days) => db.prepare('SELECT COALESCE(SUM(count), 0) AS n FROM daily_scans WHERE slug=? AND day>?').get(code.slug, today() - days).n;
   return {
-    slug: code.slug, link: `${ORIGIN.origin}/${code.slug}`, target: code.target, name: code.name, shape: code.shape, color: code.color,
+    slug: code.slug, link: `${ORIGIN.origin}/${code.slug}`, target: code.target, page: code.page, name: code.name, shape: code.shape, color: code.color,
+    schedule: code.schedule, zone: code.zone, activeRule: activeRule(code.schedule, code.zone),
     paused: Boolean(code.paused), blocked: Boolean(code.blocked) || await leadsToBlocked(code),
     notice: code.owner === 'public' && publicNotice, public: code.owner === 'public',
     scans: code.scans, scans7: since(7), scans30: since(30), lastScan: code.last_scan, created: code.created,
@@ -195,18 +208,21 @@ for (const [route, file, label] of [['/imprint', 'imprint.html', 'imprint'], ['/
 
 const layout = readFileSync(path.join(root, 'public/layout.html'), 'utf8');
 const confirmDialog = readFileSync(path.join(root, 'public/confirm.html'), 'utf8');
-const templates = new Map(['studio', 'edit', 'admin'].map((name) => [name, readFileSync(path.join(root, `public/${name}.html`), 'utf8').replace('<!--confirm-->', confirmDialog)]));
+const kindSwitch = readFileSync(path.join(root, 'public/kind.html'), 'utf8');
+const templates = new Map(['studio', 'edit', 'admin'].map((name) => [name, readFileSync(path.join(root, `public/${name}.html`), 'utf8').replace('<!--confirm-->', confirmDialog).replace('<!--kind-->', kindSwitch)]));
+
+const languageOf = (req) => pickLanguage(new URL(req.url, ORIGIN).searchParams.get('lang'), req.headers['accept-language']);
 
 /** Fills {{key}} from the messages and keeps everything else as written. */
-function render(res, status, req, { content, title, name = 'plain', script = '', values = {} }) {
+function render(res, status, req, { content, title, ownTitle, name = 'plain', script = '', values = {} }) {
   const url = new URL(req.url, ORIGIN);
-  const lang = pickLanguage(url.searchParams.get('lang'), req.headers['accept-language']);
+  const lang = languageOf(req);
   const text = messages[lang];
   const fill = (html) => html.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key] ?? text[key] ?? '');
   const legal = [...legalPages].map(([route, page]) => `<a href="${route}?lang=${lang}" target="_blank" rel="noopener">${text[page.label]}</a>`).join('');
   const link = (code, label) => `<a href="${escapeHtml(url.pathname)}?lang=${code}" hreflang="${code}" lang="${code}"${code === lang ? ' aria-current="true"' : ''}>${label}</a>`;
   const parts = {
-    lang, name, home: `/?lang=${lang}`, languageLabel: text.language, title: escapeHtml(text[title] ?? title),
+    lang, name, home: `/?lang=${lang}`, languageLabel: text.language, title: escapeHtml(ownTitle ?? text[title]),
     languages: link('de', 'Deutsch') + link('en', 'English'),
     script: script && `<script type="module" src="/static/${script}"></script>`,
     footer: legal && `<footer class="site-footer cx-shell"><nav aria-label="${text.legal}">${legal}</nav></footer>`,
@@ -220,35 +236,75 @@ function messagePage(res, req, status, key) {
   render(res, status, req, { title: `${key}Title`, content: `<section class="message cx-stack"><h1 class="cx-title">{{${key}Title}}</h1><p class="cx-muted">{{${key}Text}}</p></section>` });
 }
 
-function noticePage(res, req, code) {
-  const url = new URL(code.target);
+const reportRow = '<div class="report"><p class="cx-muted">{{reportHint}}</p><button type="button" class="cx-btn" id="report" data-slug="{{slug}}">{{report}}</button><span id="report-status" role="status"></span></div>';
+
+function noticePage(res, req, code, target) {
+  const url = new URL(target);
   render(res, 200, req, {
     title: 'leads', name: 'notice', script: 'notice.js',
-    values: { host: escapeHtml(url.host), url: escapeHtml(code.target), slug: code.slug },
+    values: { host: escapeHtml(url.host), url: escapeHtml(target), slug: code.slug, reportHint: messages[languageOf(req)].noticeText },
     content: `<section class="cx-stack">
       <h1 class="cx-title">{{leads}} <strong>{{host}}</strong></h1>
       <a class="cx-btn" data-kind="primary" href="{{url}}" rel="noreferrer nofollow">{{noticeGo}}</a>
       <p class="cx-value">{{url}}</p>
-      <div class="report"><p class="cx-muted">{{noticeText}}</p><button type="button" class="cx-btn" id="report" data-slug="{{slug}}">{{report}}</button><span id="report-status" role="status"></span></div>
+      ${reportRow}
     </section>`,
   });
 }
 
-async function follow(req, res, code) {
+/** A code's own page. Everything on it was typed by its creator, so all of it is escaped and links show where they lead. */
+function miniPage(res, req, { slug, owner, page: { title, text, links, wifi, contact } }) {
+  const rows = (entries) => `<dl class="rows">${entries.filter(([, value]) => value).map(([label, value]) => `<div class="cx-row stacked"><dt>{{${label}}}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+  const copyable = (label, key) => `<span class="with-copy"><input readonly aria-label="{{${label}}}" value="{{${key}}}"><button type="button" class="cx-btn copy">{{copy}}</button></span>`;
+  // Cloudflare would otherwise hide mail addresses behind a script.
+  const content = `<!--email_off--><article class="cx-stack">
+    <h1 class="cx-title">{{pageTitle}}</h1>
+    ${text && '<p class="page-text">{{pageText}}</p>'}
+    ${links.length ? `<ul class="page-links">${links.map((link, i) => `<li><a class="cx-panel" href="{{link${i}}}" rel="noreferrer nofollow"><strong>{{label${i}}}</strong><span class="cx-value">{{host${i}}}</span></a></li>`).join('')}</ul>` : ''}
+    ${wifi ? `<section><h2>{{wifi}}</h2>${rows([['wifiName', copyable('wifiName', 'ssid')], ['password', wifi.password && copyable('password', 'wifiPassword')]])}</section>` : ''}
+    ${contact ? `<section><h2>{{contact}}</h2>${rows([['name', '{{contactName}}'], ['company', '{{contactCompany}}'], ['phone', '{{contactPhone}}'], ['email', '{{contactEmail}}'], ['address', '{{contactAddress}}']].filter(([label]) => contact[label]))}
+      <p class="cx-actions"><a class="cx-btn" data-kind="primary" href="/${slug}.vcf">{{saveContact}}</a></p></section>` : ''}
+    ${owner === 'public' ? reportRow : ''}
+  </article><!--/email_off-->`;
+  const values = { slug, pageTitle: escapeHtml(title), pageText: escapeHtml(text), reportHint: messages[languageOf(req)].pageNotice };
+  links.forEach((link, i) => {
+    const { host } = new URL(link.target);
+    Object.assign(values, { [`link${i}`]: escapeHtml(link.target), [`label${i}`]: escapeHtml(link.label || host), [`host${i}`]: escapeHtml(host) });
+  });
+  if (wifi) Object.assign(values, { ssid: escapeHtml(wifi.name), wifiPassword: escapeHtml(wifi.password) });
+  if (contact) {
+    const linked = (scheme, value, address = value) => `<a href="${scheme}:${escapeHtml(address)}">${escapeHtml(value)}</a>`;
+    Object.assign(values, {
+      contactName: escapeHtml(contact.name), contactCompany: escapeHtml(contact.company), contactAddress: escapeHtml(contact.address),
+      contactPhone: linked('tel', contact.phone, contact.phone.replace(/[^+\d]/g, '')), contactEmail: linked('mailto', contact.email),
+    });
+  }
+  render(res, 200, req, { ownTitle: title, name: 'mini', script: 'notice.js', content, values });
+}
+
+function contactFile(res, { contact }) {
+  res.writeHead(200, { 'Content-Type': 'text/vcard; charset=utf-8', 'Content-Disposition': 'inline; filename="contact.vcf"' });
+  res.end(vCard(contact));
+}
+
+async function follow(req, res, code, asContact) {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   if (!code) return messagePage(res, req, 404, 'missing');
   if (code.blocked || await leadsToBlocked(code)) return messagePage(res, req, 410, 'blocked');
   if (code.paused) return messagePage(res, req, 404, 'paused');
+  if (asContact) return code.page?.contact ? contactFile(res, code.page) : messagePage(res, req, 404, 'missing');
   // Neither a preloaded page nor a switched language is another scan.
   if (req.method === 'GET' && !/prefetch/.test(req.headers['sec-purpose'] || '') && !req.url.includes('?lang=')) countScan(code.slug);
-  if (code.owner === 'public' && publicNotice) return noticePage(res, req, code);
+  const target = code.schedule[activeRule(code.schedule, code.zone)]?.target ?? code.target;
+  if (!target) return miniPage(res, req, code);
+  if (code.owner === 'public' && publicNotice) return noticePage(res, req, code, target);
   // Temporary on purpose: browsers must ask again, otherwise a changed destination would not reach them.
-  res.writeHead(302, { Location: code.target });
+  res.writeHead(302, { Location: target });
   res.end();
 }
 
 const staticFiles = new Map([
-  ...['theme.js', 'studio.js', 'edit.js', 'admin.js', 'notice.js', 'common.mjs', 'i18n.mjs', 'qr.mjs', 'vendor/qrcode.mjs'].map((name) => [name, 'text/javascript; charset=utf-8']),
+  ...['theme.js', 'studio.js', 'edit.js', 'edit-page.mjs', 'edit-schedule.mjs', 'edit-print.mjs', 'admin.js', 'notice.js', 'common.mjs', 'i18n.mjs', 'qr.mjs', 'print.mjs', 'glyphs.mjs', 'vendor/qrcode.mjs'].map((name) => [name, 'text/javascript; charset=utf-8']),
   ['celex.css', 'text/css; charset=utf-8'], ['style.css', 'text/css; charset=utf-8'], ['celex-mark.svg', 'image/svg+xml'],
   ...['inter-brand-regular', 'inter-brand-bold', 'martian-mono-875', 'martian-mono-875-ext'].map((name) => [`fonts/${name}.woff2`, 'font/woff2']),
   ...['fonts/OFL-inter.txt', 'fonts/OFL-martian-mono.txt', 'vendor/qrcode-LICENSE.txt'].map((name) => [name, 'text/plain; charset=utf-8']),
@@ -283,13 +339,13 @@ async function createCode(req) {
   if (!admin) throttle('create', 15);
   const body = await readJson(req);
   const owner = admin ? 'admin' : 'public';
-  const code = { target: await validTarget(body.target, owner), name: validName(body.name ?? ''), shape: validShape(body.shape), color: validColor(body.color) };
+  const code = { ...await validContent(body, owner), name: validName(body.name ?? ''), shape: validShape(body.shape), color: validColor(body.color) };
   if (db.prepare('SELECT COUNT(*) AS n FROM codes').get().n >= maxCodes) fail(507, 'errFull');
   const token = newToken();
   let slug;
   do { slug = newSlug(); } while (findCode(slug));
-  db.prepare('INSERT INTO codes(slug, token_hash, owner, target, name, shape, color, created, updated) VALUES(?,?,?,?,?,?,?,?,?)')
-    .run(slug, sha256(token), owner, code.target, code.name, code.shape, code.color, now(), now());
+  db.prepare('INSERT INTO codes(slug, token_hash, owner, target, page, name, shape, color, created, updated) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(slug, sha256(token), owner, code.target, code.page && JSON.stringify(code.page), code.name, code.shape, code.color, now(), now());
   return { ...await codeView(findCode(slug)), token };
 }
 
@@ -297,14 +353,17 @@ async function updateCode(req) {
   const { slug, owner } = editableCode(req, true);
   throttle('update', 120);
   const body = await readJson(req);
-  const target = body.target === undefined ? undefined : await validTarget(body.target, owner);
+  const content = body.target === undefined && body.page === undefined ? undefined : await validContent(body, owner);
+  const schedule = body.schedule === undefined ? undefined : await withValidTargets(checkSchedule(body.schedule, body.zone), owner);
   // Read again: the code may have changed while the request was arriving.
   const old = findCode(slug) || fail(404, 'errEditLink');
   // A blocked code stays as evidence until the administrator has decided.
   if (old.blocked) fail(403, 'errCodeBlocked');
   if (body.paused !== undefined && typeof body.paused !== 'boolean') fail(400, 'errGeneric');
-  db.prepare('UPDATE codes SET target=?, name=?, shape=?, color=?, paused=?, updated=? WHERE slug=?').run(
-    target ?? old.target,
+  const { target, page } = content ?? old;
+  db.prepare('UPDATE codes SET target=?, page=?, schedule=?, zone=?, name=?, shape=?, color=?, paused=?, updated=? WHERE slug=?').run(
+    target, page && JSON.stringify(page),
+    JSON.stringify(schedule ?? old.schedule), schedule ? (schedule.length ? body.zone : '') : old.zone,
     body.name === undefined ? old.name : validName(body.name),
     body.shape === undefined ? old.shape : validShape(body.shape),
     body.color === undefined ? old.color : validColor(body.color),
@@ -316,11 +375,11 @@ function listCodes(url) {
   const filters = { all: '1=1', own: "owner='admin'", reported: 'reports>0', blocked: 'blocked=1' };
   const where = filters[url.searchParams.get('filter')] || filters.all;
   const search = `%${(url.searchParams.get('q') || '').slice(0, 100).replace(/[\\%_]/g, '\\$&')}%`;
-  const rows = db.prepare(`SELECT * FROM codes WHERE ${where} AND (slug LIKE :q ESCAPE '\\' OR name LIKE :q ESCAPE '\\' OR target LIKE :q ESCAPE '\\') ORDER BY reports>0 DESC, created DESC LIMIT 200`).all({ q: search });
+  const rows = db.prepare(`SELECT * FROM codes WHERE ${where} AND (slug LIKE :q ESCAPE '\\' OR name LIKE :q ESCAPE '\\' OR target LIKE :q ESCAPE '\\' OR schedule LIKE :q ESCAPE '\\' OR page LIKE :q ESCAPE '\\') ORDER BY reports>0 DESC, created DESC LIMIT 200`).all({ q: search }).map(parsed);
   const { total, reported } = db.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(reports>0), 0) AS reported FROM codes').get();
   return {
     total, reported, limit: maxCodes, publicCreate,
-    codes: rows.map((code) => ({ slug: code.slug, name: code.name, target: code.target, scans: code.scans, created: code.created, reports: code.reports, blocked: Boolean(code.blocked), paused: Boolean(code.paused), own: code.owner === 'admin' })),
+    codes: rows.map((code) => ({ slug: code.slug, name: code.name, target: code.target, page: code.page, schedule: code.schedule, scans: code.scans, created: code.created, reports: code.reports, blocked: Boolean(code.blocked), paused: Boolean(code.paused), own: code.owner === 'admin' })),
     hosts: db.prepare('SELECT host FROM blocked_hosts ORDER BY host').all().map((row) => row.host),
   };
 }
@@ -372,6 +431,14 @@ async function api(req, res, url) {
       if (code.blocked) fail(403, 'errCodeBlocked');
       db.prepare('DELETE FROM codes WHERE slug=?').run(code.slug);
       return { ok: true };
+    }
+    case 'GET /api/check': {
+      const code = editableCode(req, false);
+      if (!linkState) return {};
+      throttle('check', 30);
+      const targets = [...new Set(destinations(code))];
+      const states = await Promise.all(targets.map(async (target) => [target, await linkState(target)]));
+      return Object.fromEntries(states.filter(([, state]) => state !== 'ok'));
     }
     case 'POST /api/report': {
       sameOrigin(req);
@@ -431,7 +498,8 @@ async function handle(req, res) {
   if (route === '/edit') return page(res, req, 'edit', 'editTitle');
   if (route === '/admin') return page(res, req, 'admin', 'adminTitle');
   // Some scanners change the case of the address.
-  return follow(req, res, findCode(route.slice(1).toLowerCase()));
+  const [, slug, suffix] = /^\/(\w+)(\.vcf)?$/.exec(route.toLowerCase()) || [];
+  return follow(req, res, slug && findCode(slug), Boolean(suffix));
 }
 
 const server = http.createServer(async (req, res) => {

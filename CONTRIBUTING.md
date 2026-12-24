@@ -12,6 +12,8 @@ Issues and pull requests are welcome. Use English for documentation, comments, i
 
 `public/celex.css` and `public/celex-mark.svg` are unchanged copies of the Celex design system, version 1.2.0. Do not edit them here. `public/style.css` holds only what this app adds.
 
+`public/glyphs.mjs` holds the letter shapes for the print templates. It is generated from the Inter fonts in `public/fonts/`: `pip install fonttools brotli`, then `python3 scripts/glyphs.py`.
+
 ## Changes
 
 1. Open an issue for significant design or behavior changes.

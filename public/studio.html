@@ -1,14 +1,17 @@
 <div class="stage">
   <div class="lead">
     <form id="create" class="cx-stack" novalidate>
-      <h1 class="cx-title"><label for="target">{{leadsNew}}</label></h1>
+      <h1 class="cx-title" id="leads">{{leadsNew}}</h1>
+      <!--kind-->
       <div class="input-row">
-        <input id="target" class="cx-field" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="{{placeholder}}" maxlength="2048" required aria-describedby="error">
+        <input id="target" class="cx-field" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="{{placeholder}}" maxlength="2048" required aria-label="{{kindAddress}}" aria-describedby="error">
+        <input id="page-title" class="cx-field" maxlength="80" autocomplete="off" placeholder="{{pageTitlePlaceholder}}" aria-label="{{pageNameLabel}}" aria-describedby="error" hidden>
         <button class="cx-btn" data-kind="primary" type="submit">{{create}}</button>
       </div>
       <p id="error" data-status="error" role="alert"></p>
-      <p class="hint">{{promise}}</p>
-      <p class="hint" id="public-hint" hidden>{{noticeHint}} {{unusedHint}}</p>
+      <p class="hint" id="page-promise" hidden>{{pagePromise}}</p>
+      <p class="hint">{{promise}} {{moreOptions}}</p>
+      <p class="hint" id="public-hint" hidden><span id="notice-hint">{{noticeHint}}</span> {{unusedHint}}</p>
     </form>
     <section id="saved" class="cx-stack" hidden>
       <h2>{{savedTitle}}</h2>

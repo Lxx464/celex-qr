@@ -121,7 +121,8 @@ function store(codes) {
   try { localStorage.setItem(STORE, JSON.stringify(codes)); } catch { /* Private mode: the edit link itself still works. */ }
 }
 export const forgetCode = (token) => store(savedCodes().filter((code) => code.token !== token));
-export function rememberCode({ token, name, target }) {
+export function rememberCode({ token, name, target, page }) {
+  if (page) target = page.title;
   const codes = savedCodes();
   const known = codes.find((code) => code.token === token);
   if (known) Object.assign(known, { name, target });

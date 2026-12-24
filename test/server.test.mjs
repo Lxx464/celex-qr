@@ -144,6 +144,94 @@ test('refuses known phishing domains, also when they turn bad later', async () =
   assert.equal((await call('GET', '/' + slug)).status, 200, 'an unreachable resolver must not stop working codes');
 });
 
+test('one bad address in a schedule or on a page blocks the whole code', async () => {
+  await server.restart();
+  const admin = await signIn();
+  const block = (blocked) => call('POST', '/api/admin/hosts', { body: { host: 'later.example.net', blocked }, headers: admin });
+  const rule = { days: [1, 2, 3, 4, 5, 6, 7], from: '00:00', until: '00:00', target: 'later.example.net' };
+  const timed = await create();
+  const change = async (schedule) => (await call('PATCH', '/api/code', { token: timed.token, body: { schedule, zone: 'UTC' } })).body;
+  await change([rule]);
+  const codes = [timed, await create({ target: undefined, page: { title: 'Links', links: [{ label: 'Bank', target: 'later.example.net' }] } })];
+  for (const { slug } of codes) assert.equal((await call('GET', '/' + slug)).status, 200);
+  await block(true);
+  for (const { slug, token } of codes) {
+    assert.equal((await call('GET', '/' + slug)).status, 410);
+    assert.equal((await call('GET', '/api/code', { token })).body.blocked, true);
+  }
+  assert.equal((await change([rule])).error, 'errBlockedHost');
+  assert.equal((await create({ target: undefined, page: { title: 'Links', links: [{ target: 'later.example.net' }] } })).error, 'errBlockedHost');
+  assert.equal((await change([{ ...rule, target: 'javascript:alert(1)' }])).error, 'errScheme');
+  await block(false);
+});
+
+test('a schedule replaces the destination for a while', async () => {
+  const { slug, token } = await create();
+  const always = { days: [1, 2, 3, 4, 5, 6, 7], from: '00:00', until: '00:00', target: 'example.org/now' };
+  const past = { from: '', until: '2020-01-01T00:00', target: 'example.org/before' };
+  const change = async (body) => (await call('PATCH', '/api/code', { token, body })).body;
+  const shown = async () => /<p class="cx-value">([^<]*)/.exec((await call('GET', '/' + slug)).text)[1];
+  assert.equal((await change({ schedule: [past], zone: 'Europe/Berlin' })).activeRule, -1);
+  assert.equal(await shown(), 'https://example.org/menu');
+  const view = await change({ schedule: [always, past], zone: 'Europe/Berlin' });
+  assert.deepEqual([view.activeRule, view.zone, view.schedule[0].target, view.target], [1, 'Europe/Berlin', 'https://example.org/before', 'https://example.org/menu']);
+  assert.equal(await shown(), 'https://example.org/now');
+  assert.equal((await change({ schedule: [{ ...always, days: [] }], zone: 'Europe/Berlin' })).error, 'errDays');
+  assert.equal((await change({ schedule: [] })).schedule.length, 0);
+  assert.equal(await shown(), 'https://example.org/menu');
+});
+
+test('a page shows what its creator typed and nothing more', async () => {
+  const page = {
+    title: '<b>{{password}}</b> & Co', text: '<script>alert(1)</script>\n{{pageTitle}}', links: [{ label: '"><img src=x>', target: 'example.org/?a=1&b="x"' }, { label: '', target: 'example.com' }],
+    wifi: { name: '<Gast>', password: 'geheim "123"' }, contact: { name: 'Mara Berg', company: '', phone: '+49 (151) 123-456', email: 'mara@example.org', address: '' },
+  };
+  const { slug, token, target } = await create({ target: undefined, page });
+  assert.equal(target, '');
+  const { status, text } = await call('GET', '/' + slug, { headers: { 'Accept-Language': 'en' } });
+  assert.equal(status, 200);
+  assert.ok(!/<b>|<img src=x|<script>alert|value="[^"]*"123/.test(text));
+  assert.ok(text.includes('{{password}}') && text.includes('\n{{pageTitle}}'), 'typed braces are not filled in');
+  assert.match(text, /<title>[^<]*&#60;b&#62;/);
+  assert.match(text, /href="https:\/\/example.org\/\?a=1&#38;b=%22x%22"/);
+  assert.match(text, /href="tel:\+49151123456"/);
+  assert.match(text, /id="report"/);
+  const file = await call('GET', `/${slug}.vcf`);
+  assert.deepEqual([file.status, file.headers.get('content-type')], [200, 'text/vcard; charset=utf-8']);
+  assert.match(file.text, /FN:Mara Berg/);
+  assert.equal((await call('GET', '/api/code', { token })).body.scans, 1, 'saving the contact is not another scan');
+  assert.match((await call('GET', '/api/admin/codes?q=Mara', { headers: await signIn() })).text, new RegExp(slug));
+
+  const change = async (body) => (await call('PATCH', '/api/code', { token, body })).body;
+  assert.equal((await change({ page: { ...page, links: [{ target: 'ftp://example.org' }] } })).error, 'errScheme');
+  assert.equal((await change({ page: { title: 'Nur Titel' } })).page.contact, null);
+  assert.equal((await call('GET', `/${slug}.vcf`)).status, 404);
+  assert.equal((await change({ target: 'example.org' })).page, null);
+  assert.equal((await change({ page })).target, '');
+  await call('PATCH', '/api/code', { token, body: { paused: true } });
+  assert.equal((await call('GET', `/${slug}.vcf`)).status, 404);
+});
+
+test('checking destinations needs the edit link and can be switched off', async () => {
+  await server.restart();
+  const { token } = await create();
+  assert.equal((await call('GET', '/api/check')).status, 401);
+  assert.deepEqual((await call('GET', '/api/check', { token })).body, {});
+});
+
+test('a database from version 0.1 keeps its codes', async () => {
+  await server.restart();
+  const { slug, token } = await create();
+  await server.stopChild();
+  const db = new DatabaseSync(path.join(server.data, 'qr.sqlite'));
+  for (const column of ['schedule', 'zone', 'page']) db.exec(`ALTER TABLE codes DROP COLUMN ${column}`);
+  db.close();
+  await server.start();
+  assert.equal((await call('GET', '/' + slug)).status, 200);
+  const { body } = await call('GET', '/api/code', { token });
+  assert.deepEqual([body.schedule, body.page, body.target], [[], null, 'https://example.org/menu']);
+});
+
 test('limits creation and wrong passwords', async () => {
   await server.restart();
   assert.equal((await call('POST', '/api/login', { body: { password: 'wrong' } })).status, 401);
