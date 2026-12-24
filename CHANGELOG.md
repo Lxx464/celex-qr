@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The destination check tries a dropped connection again before it warns.
+
 ## 0.2.0
 
 - Send people to other destinations by time: on chosen weekdays between two times, or from and until a date.

@@ -11,7 +11,8 @@ before(async () => {
     requests.push([req.headers.host, req.url]);
     const [, status, location] = req.url.split('/');
     if (status === 'silent') return;
-    res.writeHead(Number(status), location && { Location: decodeURIComponent(location) });
+    if (status === 'drop' || (status === 'droponce' && requests.filter(([, url]) => url === req.url).length === 1)) return req.socket.destroy();
+    res.writeHead(Number(status) || 200, location && { Location: decodeURIComponent(location) });
     res.end('x'.repeat(100000));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -38,6 +39,14 @@ test('asks once for a while and stops after a few redirects', async () => {
   const loop = `${base}/301/${encodeURIComponent('')}`;
   assert.equal(await state(loop), 'ok');
   assert.ok(requests.length <= 7);
+});
+
+test('tries again before it warns about a dropped connection', async () => {
+  const state = createLinkCheck(local);
+  requests.length = 0;
+  assert.equal(await state(`${base}/droponce`), 'ok');
+  assert.equal(await state(`${base}/drop`), 'unreachable');
+  assert.equal(requests.length, 4);
 });
 
 test('reports names that do not exist, but not trouble of its own', async () => {
