@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Follow the reader's device settings, per Apple's Human Interface Guidelines and Celex Design 1.3.0: text grows with the size set in the browser, increased contrast strengthens text and lines, and fields no longer make iPhones zoom in.
+- Show one prominent button at a time while editing a code.
 - The destination check tries a dropped connection again before it warns.
 
 ## 0.2.0
