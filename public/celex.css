@@ -133,6 +133,8 @@
 }
 @keyframes cx-sheet{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){.cx-dialog[data-kind=sheet][open]{animation:none}.cx-dialog[data-kind=sheet].is-settling{transition:none}}
+/* On <html> the class must not set the size that rem is measured in. */
+:root.cx{font-size:100%}:root.cx>body{font-size:var(--cx-text-body)}
 /* iPhone browsers zoom into a field whose text is under 16px and stay zoomed in. */
 @media(pointer:coarse){.cx :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:max(16px,1rem)}}
 /* em follows the reader's text size: 17em is a 390px phone from about 140 %. */
