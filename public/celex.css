@@ -124,12 +124,13 @@
 
 /* 1.3 · bottom sheet on phones, a normal dialog elsewhere. sheet.js adds the pull-down. */
 .cx-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cx-sheet-head .cx-btn{flex:none}
 @media(max-width:599px){
  .cx-dialog[data-kind=sheet]{width:100%;max-width:none;max-height:calc(100dvh - 32px - var(--cx-safe-t));margin:auto 0 0;padding-bottom:calc(24px + var(--cx-safe-b));border-width:1px 0 0;border-radius:var(--cx-lg) var(--cx-lg) 0 0;overflow:auto;overscroll-behavior:contain}
  .cx-dialog[data-kind=sheet][open]{animation-name:cx-sheet}
  .cx-dialog[data-kind=sheet].is-settling{transition:translate var(--cx-motion)}
- .cx-sheet-head{touch-action:none;position:relative;margin-top:-24px;padding-top:28px}
- .cx-sheet-head::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--cx-muted)}
+ .cx-dialog[data-kind=sheet] .cx-sheet-head{touch-action:none;position:relative;margin-top:-24px;padding-top:28px}
+ .cx-dialog[data-kind=sheet] .cx-sheet-head::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--cx-muted)}
 }
 @keyframes cx-sheet{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){.cx-dialog[data-kind=sheet][open]{animation:none}.cx-dialog[data-kind=sheet].is-settling{transition:none}}
