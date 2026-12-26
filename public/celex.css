@@ -1,4 +1,4 @@
-/* Celex 1.2.0 • local fonts, licenses in fonts/ */
+/* Celex 1.3.0 • local fonts, licenses in fonts/ */
 @font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url('./fonts/inter-brand-regular.woff2') format('woff2')}
 @font-face{font-family:'Inter';font-weight:700;font-display:swap;src:url('./fonts/inter-brand-bold.woff2') format('woff2')}
 @font-face{font-family:'Martian Mono';font-style:normal;font-weight:100 800;font-stretch:87.5%;font-display:swap;src:url('./fonts/martian-mono-875.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
@@ -12,35 +12,46 @@
  --cx-focus:#7fb6e6; --cx-success:#85eda5; --cx-error:#f87171; --cx-warning:#ffcb57;
  --cx-display:'Inter',system-ui,sans-serif; --cx-sans:'Inter',system-ui,sans-serif;
  --cx-mono:'Martian Mono',monospace;
+ /* rem: 1rem is the reader's own browser text size, 16px by default. */
+ --cx-text-title:clamp(1.75rem,3vw,2.5rem); --cx-text-body:.9375rem; --cx-text-control:.875rem; --cx-text-data:.75rem; --cx-text-micro:.625rem;
  --cx-hit:44px; --cx-compact:32px; --cx-unit:4px; --cx-radius:8px; --cx-motion:160ms cubic-bezier(.2,0,.2,1);
- color-scheme:dark; background:var(--cx-bg);color:var(--cx-text);font:400 15px/1.5 var(--cx-sans);
+ --cx-safe-t:env(safe-area-inset-top,0px); --cx-safe-r:env(safe-area-inset-right,0px); --cx-safe-b:env(safe-area-inset-bottom,0px); --cx-safe-l:env(safe-area-inset-left,0px);
+ color-scheme:dark; background:var(--cx-bg);color:var(--cx-text);font:400 var(--cx-text-body)/1.5 var(--cx-sans);
 }
 .cx[data-theme=light] {
  color-scheme:light;--cx-bg:#f8f7f2; --cx-panel:#fffefb; --cx-hover:#eeeae1; --cx-line:#d4cfc5;
  --cx-text:var(--cx-ink); --cx-muted:#595b65;--cx-action:var(--cx-lime);--cx-on-action:var(--cx-ink);
  --cx-focus:#165888;--cx-success:#18603f;--cx-error:#ab3028;--cx-warning:#815300;
 }
+/* Phones: nothing under 11px, controls and data one step up. */
+@media(max-width:599px){.cx{--cx-text-control:.9375rem;--cx-text-data:.8125rem;--cx-text-micro:.6875rem}}
+/* System setting "Increase contrast": text reaches 7:1, lines and borders 3:1. */
+@media(prefers-contrast:more){
+ .cx{--cx-line:#85847f;--cx-muted:#e6e5df;--cx-focus:#a3ceee;--cx-error:#ff9e9e}
+ .cx[data-theme=light]{--cx-line:#76736b;--cx-muted:#3a3b42;--cx-focus:#0b426b;--cx-success:#0b4a2c;--cx-error:#84190f;--cx-warning:#613d00}
+}
 .cx,.cx *{box-sizing:border-box}
 .cx :focus-visible{outline:2px solid var(--cx-focus);outline-offset:4px}
 .cx-brand,.cx-bar,.cx-row,.cx-btn,.cx-tabs{display:flex;align-items:center;gap:12px}
-.cx-brand{font:600 19px/1 var(--cx-sans);letter-spacing:-.03em;gap:8px;color:var(--cx-text)}
+.cx-brand{font:600 1.1875rem/1 var(--cx-sans);letter-spacing:-.03em;gap:8px;color:var(--cx-text)}
 .cx-brand svg{width:26px;height:26px;fill:currentColor}
 .cx-bar,.cx-row{justify-content:space-between;border-bottom:1px solid var(--cx-line);padding:16px 0}
-.cx-title{font:700 clamp(28px,3vw,40px)/1.08 var(--cx-display);letter-spacing:-.045em;margin:0}
-.cx-label,.cx-value{font:400 12px/1.5 var(--cx-mono);font-stretch:87.5%;font-variant-numeric:tabular-nums}
-.cx-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--cx-muted)}
+.cx-title{font:700 var(--cx-text-title)/1.08 var(--cx-display);letter-spacing:-.045em;margin:0}
+.cx-label,.cx-value{font:400 var(--cx-text-data)/1.5 var(--cx-mono);font-stretch:87.5%;font-variant-numeric:tabular-nums}
+.cx-label{font-size:var(--cx-text-micro);text-transform:uppercase;letter-spacing:.08em;color:var(--cx-muted)}
 .cx-muted{color:var(--cx-muted)}
-.cx-btn,.cx-field,.cx-tab{font:400 14px/1.4 var(--cx-sans);min-height:var(--cx-hit);background:transparent;color:inherit;border:1px solid var(--cx-muted);border-radius:var(--cx-radius);padding:10px 16px;transition:background var(--cx-motion),color var(--cx-motion)}
+.cx-btn,.cx-field,.cx-tab{font:400 var(--cx-text-control)/1.4 var(--cx-sans);min-height:var(--cx-hit);background:transparent;color:inherit;border:1px solid var(--cx-muted);border-radius:var(--cx-radius);padding:10px 16px;transition:background var(--cx-motion),color var(--cx-motion)}
 .cx-btn{gap:8px;max-width:100%;overflow-wrap:anywhere}
 @media(min-width:768px) and (pointer:fine) and (not (any-pointer:coarse)){
- .cx [data-density=compact] :is(.cx-btn,.cx-field){min-height:var(--cx-compact);padding:4px 12px;font-size:14px}
+ .cx [data-density=compact] :is(.cx-btn,.cx-field){min-height:var(--cx-compact);padding:4px 12px;font-size:var(--cx-text-control)}
 }
 .cx-btn,.cx-tab{cursor:pointer;justify-content:center;text-decoration:none}
 .cx-btn:hover,.cx-tab:hover{background:var(--cx-hover)}
 .cx-btn[data-kind=primary]{background:var(--cx-action);color:var(--cx-on-action);border-color:var(--cx-on-action);font-weight:700}
 .cx-btn[data-kind=primary]:hover{background:color-mix(in srgb,var(--cx-action) 90%,var(--cx-on-action))}
 .cx-btn:disabled{opacity:.5;cursor:default}
-.cx-field{display:block;width:100%;margin-top:8px;background:var(--cx-bg);font-size:16px}
+.cx-field{display:block;width:100%;margin-top:8px;background:var(--cx-bg);font-size:max(16px,1rem)}
+.cx-field::placeholder{color:var(--cx-muted);opacity:1}
 .cx-field[aria-invalid=true]{border-color:var(--cx-error)}
 .cx-tabs{gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--cx-line)}
 .cx-tab{color:var(--cx-muted);border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 0}
@@ -54,12 +65,12 @@
 
 /* Celex 1.1 · shared controls */
 .cx{--cx-gap:calc(4 * var(--cx-unit));--cx-sm:2px;--cx-lg:16px;--cx-max:1140px}
-.cx-shell{width:min(90%,var(--cx-max));margin-inline:auto}
+.cx-shell{width:min(90%,var(--cx-max),100% - 2*max(var(--cx-safe-l),var(--cx-safe-r)));margin-inline:auto}
 .cx-stack{display:grid;gap:var(--cx-gap);min-width:0}
 .cx-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .cx-icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .cx-progress{width:100%;height:8px;accent-color:var(--cx-focus)}
-.cx-table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+.cx-table{width:100%;border-collapse:collapse;font-size:var(--cx-text-control);text-align:left}
 .cx-table :is(td,th){border-bottom:1px solid var(--cx-line);padding:12px 4px;overflow-wrap:anywhere}
 .cx-table th{color:var(--cx-muted);font-weight:500}
 .cx-table td:last-child,.cx-table th:last-child{text-align:right}
@@ -76,18 +87,18 @@
 @keyframes cx-spin{to{transform:rotate(1turn)}}
 @keyframes cx-enter{from{opacity:0;transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){.cx-dialog[open],.cx-spinner{animation:none}}
-@media(max-width:540px){.cx-tabs{justify-content:flex-start;column-gap:16px}.cx-bar{flex-wrap:wrap}.cx-table .cx-value{font-size:11px}}
+@media(max-width:540px){.cx-tabs{justify-content:flex-start;column-gap:16px}.cx-bar{flex-wrap:wrap}}
 
 /* 1.1 · navigation, feedback and motion */
 .cx{--cx-ease:cubic-bezier(.2,.7,.2,1);--cx-in:220ms var(--cx-ease)}
 .cx-nav{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
-.cx-nav a{min-height:var(--cx-hit);display:inline-flex;align-items:center;color:var(--cx-muted);text-decoration:none;font-size:14px;position:relative}
+.cx-nav a{min-height:var(--cx-hit);display:inline-flex;align-items:center;color:var(--cx-muted);text-decoration:none;font-size:var(--cx-text-control);position:relative}
 .cx-nav a:is(:hover,[aria-current]){color:var(--cx-text)}
 .cx-nav a::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--cx-focus);transform:scaleX(0);transform-origin:left;transition:transform var(--cx-motion)}
 .cx-nav a:is(:hover,[aria-current])::after{transform:scaleX(1)}
 .cx-menu{display:none}
 .cx-banner,.cx-toast{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px;background:var(--cx-panel);border:1px solid var(--cx-line);border-radius:var(--cx-lg);overflow-wrap:anywhere;animation:cx-enter var(--cx-in)}
-.cx-toast{position:fixed;z-index:10;inset:auto 5vw 24px auto;width:min(420px,90vw);border-left:3px solid var(--cx-success);box-shadow:0 12px 32px rgb(0 0 0 / .18)}
+.cx-toast{position:fixed;z-index:10;inset:auto max(5vw,var(--cx-safe-r)) calc(24px + var(--cx-safe-b)) auto;width:min(420px,90vw);border-left:3px solid var(--cx-success);box-shadow:0 12px 32px rgb(0 0 0 / .18)}
 .cx-banner[data-status=error]{border-inline-start:3px solid var(--cx-error)}
 .cx-empty{padding:32px 16px;text-align:center;border:1px dashed var(--cx-muted);border-radius:var(--cx-lg)}
 .cx-skeleton{display:grid;gap:16px;padding:20px 0}
@@ -102,11 +113,27 @@
  .cx-nav{order:3;flex:0 0 100%;gap:0;align-items:stretch;flex-direction:column;animation:cx-enter var(--cx-in)}
  .cx-menu[aria-expanded=false]~.cx-nav{display:none}
  .cx-nav a{width:100%;border-top:1px solid var(--cx-line)}
- .cx-toast{bottom:calc(16px + env(safe-area-inset-bottom))}
+ .cx-toast{bottom:calc(16px + var(--cx-safe-b))}
 }
 @media(prefers-reduced-motion:reduce){
  .cx-nav,.cx-nav a::after,.cx-scene,.cx-banner,.cx-toast,.cx-skeleton span{animation:none;transition:none}
  .cx-btn:active:not(:disabled){transform:none}
 }
 .cx-dialog .cx-btn{white-space:normal}
-.cx-title{line-height:1.12}
+.cx-title{line-height:1.12;hyphens:auto}
+
+/* 1.3 · bottom sheet on phones, a normal dialog elsewhere. sheet.js adds the pull-down. */
+.cx-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:599px){
+ .cx-dialog[data-kind=sheet]{width:100%;max-width:none;max-height:calc(100dvh - 32px - var(--cx-safe-t));margin:auto 0 0;padding-bottom:calc(24px + var(--cx-safe-b));border-width:1px 0 0;border-radius:var(--cx-lg) var(--cx-lg) 0 0;overflow:auto;overscroll-behavior:contain}
+ .cx-dialog[data-kind=sheet][open]{animation-name:cx-sheet}
+ .cx-dialog[data-kind=sheet].is-settling{transition:translate var(--cx-motion)}
+ .cx-sheet-head{touch-action:none;position:relative;margin-top:-24px;padding-top:28px}
+ .cx-sheet-head::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--cx-muted)}
+}
+@keyframes cx-sheet{from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){.cx-dialog[data-kind=sheet][open]{animation:none}.cx-dialog[data-kind=sheet].is-settling{transition:none}}
+/* iPhone browsers zoom into a field whose text is under 16px and stay zoomed in. */
+@media(pointer:coarse){.cx :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:max(16px,1rem)}}
+/* em follows the reader's text size: 17em is a 390px phone from about 140 %. */
+@media(max-width:17em){.cx :is(.cx-bar,.cx-row,.cx-actions,.cx-sheet-head){flex-wrap:wrap}.cx .cx-btn{white-space:normal}}
