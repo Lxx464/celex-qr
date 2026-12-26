@@ -20,6 +20,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm test
+      - run: python3 -m unittest discover -s test -p 'qr_ops_test.py'
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

@@ -28,7 +28,13 @@ Anyone who can create codes can also try to point them at a fraudulent site. The
 - Visitors can report a code. `/admin` lists reported codes first, and there you block single codes or whole domains. Blocking takes effect at once. The owner cannot change or delete a blocked code.
 - Limits for all visitors together: 15 new codes and 20 reports per minute, `MAX_CODES` codes in total.
 
-Nobody is notified about reports, so look at `/admin` regularly.
+Nobody is notified automatically. Review the report queue daily. The local operator can use the aggregate-only command below without opening any customer code, edit link, destination or mini-page:
+
+```sh
+python3 scripts/qr-ops.py --source ./data reports
+```
+
+It opens SQLite in read-only mode and returns only counts of reported, unblocked codes and reported, blocked codes (not number of individual reports). Any nonzero count should prompt the administrator to review `/admin`; never automatically block, dismiss, delete or contact a reporter. Errors are not zero counts. Run locally using the data-directory owner or an authorized operator with existing access; do not make a public endpoint, change permissions, or grant database access to a monitoring service. For monitoring, expose only this command's result, not the database or administrator login.
 
 ## Destination check
 
@@ -49,7 +55,8 @@ Facts for the privacy notice:
 - **Cookies:** only the administrator gets one, for up to 12 hours.
 - **Browser storage:** the browser that creates a code or opens its edit link keeps that link in `localStorage`, so the codes appear in a list there. It is never sent as a list to the server.
 - **Deletion:** visitors' codes are deleted after 730 days without a scan or an edit.
-- **Third parties:** the domain check and the destination check described above. Pages load nothing from other servers.
+- **Third parties:** the domain check and the destination check described above; where operator contact mail is hosted by Resend Inbox, also describe email processing. Pages load nothing from other servers.
+- For a Resend Inbox deployment, include the processor (Plus Five Five, Inc., USA), DPA and SCCs, additional EU–U.S. DPF mechanism, US storage independent of sending region, automatic Anthropic classification of incoming Inbox messages (including with AI features unused), and the distinction between 30-day Free-plan email/log retention and Inbox thread deletion plus 30 days in trash. See [Resend GDPR](https://resend.com/security/gdpr), [DPA](https://resend.com/legal/dpa), and [subprocessors](https://resend.com/legal/subprocessors). Operator-specific retention must follow the actual policy, not be inferred from vendor limits. Legal fragments are deployment data; manually verify both languages after updating and restarting.
 
 ## Update
 
@@ -63,4 +70,19 @@ sh scripts/deploy.sh
 
 Version 0.2.0 adds columns to the database at its first start. Version 0.1.0 can still read them, but shows an error for codes with a mini page.
 
-Everything is in `data/`. Losing it breaks every printed code, so back it up: stop the container and copy the whole directory. Run a single instance only.
+Losing the database breaks printed codes. Run a single instance only. The live database is SQLite in WAL mode: never copy just `qr.sqlite` while it is running. Use the online backup API instead, which includes committed WAL data, with no service stop:
+
+```sh
+python3 scripts/qr-ops.py --source ./data backup --destination /existing/private/independent-backup
+```
+
+The destination must already exist, be owned by the operator, mode 0700, and on another filesystem. Prefer encrypted storage on independent hardware; a separate filesystem within the same NAS is not independent hardware and does not protect against NAS loss. The command publishes a private snapshot directory atomically only after the database integrity, foreign keys, essential tables, legal file consistency and a copy-to-isolated-directory restore smoke test pass. It includes the current database and active `legal/imprint.html` and `legal/privacy.html`, not obsolete migration copies. The database and legal files must remain private. Back up the deployment configuration and secrets separately through the operator's secure process; do not print or commit them.
+
+For a separate-device transfer, use `stage` instead of `backup` with an operator-owned private staging directory. Its output explicitly says staged snapshot, not an independent backup. Copy it through an authenticated encrypted channel to a private directory on the independent device, verify integrity and matching file hashes there without printing contents, and remove only that temporary staging copy once the independent copy is verified. Don't leave staging indefinitely. A staging or same-NAS copy alone is not disaster recovery.
+
+Record a successful backup, destination/device, and restore test date; choose and enforce a bounded retention policy consistent with deletion obligations. Review failure/staleness daily. Do not copy live files into Git, cloud-shared folders, or logs. For a full recovery exercise, restore into an isolated test instance with no production hostname or port routing, check health and synthetic data; never expose or overwrite the live service. The copy smoke test is not a full service recovery exercise.
+
+Run the fixture-only operations tests with:
+```sh
+python3 -m unittest discover -s test -p 'qr_ops_test.py'
+```
